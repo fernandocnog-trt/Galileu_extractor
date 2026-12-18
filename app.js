@@ -10,16 +10,29 @@ Vou fornecer abaixo uma lista estruturada de processos trabalhistas com seus res
 Sua tarefa é analisar os temas de cada processo e RANQUEÁ-LOS estritamente do MAIS SIMPLES (mais rápido de analisar e minutar) para o MAIS COMPLEXO (maior carga probatória ou controvérsia jurídica).
 
 Critérios jurídicos para a classificação:
-1. MAIS SIMPLES (Baixa complexidade): matérias predominantemente de direito ou jurisprudência pacificada/Súmulas/Temas (ex.: justiça gratuita, honorários advocatícios ou periciais, correção monetária/ADC 58, preliminares formais evidentes como dialeticidade/deserção, reflexos padronizados) e menor volume de tópicos controvertidos.
-2. INTERMEDIÁRIOS (Média complexidade): mistura de temas de direito com análise pontual de prova documental ou poucos tópicos fáticos delimitados.
-3. MAIS COMPLEXOS (Alta complexidade): temas com alta densidade fático-probatória (ex.: insalubridade/periculosidade com impugnação de laudo, doença ocupacional/acidente de trabalho, horas extras/cartões de ponto/prova oral, assédio moral, vínculo empregatício, grupo econômico, recurso adesivo extenso ou múltiplos recursos).
+1. MAIS SIMPLES (Baixa): matérias predominantemente de direito ou jurisprudência pacificada/Súmulas/Temas (ex.: justiça gratuita, honorários advocatícios ou periciais, correção monetária/ADC 58, preliminares formais evidentes como dialeticidade/deserção, reflexos padronizados) e menor volume de tópicos controvertidos.
+2. INTERMEDIÁRIOS (Média): mistura de temas de direito com análise pontual de prova documental ou poucos tópicos fáticos delimitados.
+3. MAIS COMPLEXOS (Alta): temas com alta densidade fático-probatória (ex.: insalubridade/periculosidade com impugnação de laudo, doença ocupacional/acidente de trabalho, horas extras/cartões de ponto/prova oral, assédio moral, vínculo empregatício, grupo econômico, recurso adesivo extenso ou múltiplos recursos).
 
-Formato obrigatório da resposta:
-- Apresente uma lista numerada de 1 (mais simples) até o último (mais complexo).
-- Para cada processo, informe:
-  • Posição | Nº do Processo | Complexidade (Baixa / Média / Alta) | Qtd. de tópicos
-  • Justificativa curta (2 a 3 linhas): explique objetivamente o porquê da classificação com base nos temas encontrados.
-- Ao final, destaque em 1 bloco curto quais processos formam o "Lote Rápido" ideal para começar o expediente.`;
+Formato obrigatório da resposta (EM DUAS PARTES):
+
+PARTE 1 — ANÁLISE LEGÍVEL:
+- Lista numerada de 1 (mais simples) até o último (mais complexo), informando Nº do Processo, Complexidade (Baixa / Média / Alta), Qtd. de tópicos e justificativa curta (2 a 3 linhas).
+- Ao final da Parte 1, destaque em 1 bloco curto quais processos formam o "Lote Rápido" ideal para começar o expediente.
+
+PARTE 2 — BLOCO PARA COPIAR NO FILTRO IA (OBRIGATÓRIO):
+Finalize sua resposta com EXATAMENTE um bloco de código JSON válido, contendo TODOS os processos analisados, na ordem exata do MAIS SIMPLES (primeiro item) para o MAIS COMPLEXO (último item), seguindo rigorosamente este formato (sem comentários e usando apenas o número CNJ do processo):
+
+\`\`\`json
+[
+  {
+    "numero": "0000000-00.0000.0.00.0000",
+    "complexidade": "Baixa",
+    "justificativa": "Resumo objetivo em 1 ou 2 frases explicando por que está nessa posição."
+  }
+]
+\`\`\`
+Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média" ou "Alta".`;
 
   // Ícones SVG reutilizáveis
   const SVG = {
@@ -31,24 +44,29 @@ Formato obrigatório da resposta:
     chevronDown: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`,
     expandAll: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"></polyline><polyline points="7 16 12 21 17 16"></polyline></svg>`,
     collapseAll: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 4 12 9 17 4"></polyline><polyline points="7 20 12 15 17 20"></polyline></svg>`,
-    sidebar: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>`
+    sidebar: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>`,
+    sparkle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path></svg>`
   };
 
   // Estado da aplicação
   let estado = {
     atualizadoEm: null,
     processos: [],
+    triagemIA: {
+      atualizadoEm: null,
+      itens: {} // { [numeroCNJ]: { ordem: 1, complexidade: 'Baixa', justificativa: '...' } }
+    },
     processoSelecionado: null,
     filtroTexto: '',
     filtroNatureza: 'todas',
-    ordemCampo: 'topicos', // 'topicos' | 'numero'
+    ordemCampo: 'topicos', // 'topicos' | 'numero' | 'ia'
     ordemDirecao: 'asc',   // 'asc' | 'desc'
     sidebarRecolhida: false,
     todosTopicosAbertos: true
   };
 
   // =========================================================================
-  // 1. SCRIPT EXTRATOR (Executado pelo usuário no Console do Galileu)
+  // 1. SCRIPT EXTRATOR (Executado no Console do Galileu)
   // =========================================================================
   function scriptExtratorGalileu() {
     (async () => {
@@ -80,7 +98,6 @@ Formato obrigatório da resposta:
         return 'Mérito';
       }
 
-      // Extrai tópicos do JSON embutido em <script> (sem duplicar questão/alegação e preservando seção)
       function extrairTopicosDeJsonEmbutido(doc) {
         const scripts = Array.from(doc.querySelectorAll('script:not([src])'));
         const encontrados = [];
@@ -130,10 +147,8 @@ Formato obrigatório da resposta:
                   lerTexto(no.lados?.autor) ||
                   lerTexto(no.discussao?.autor) ||
                   '';
-
                 let questao = limpar(no.questao || no.pergunta || no.ponto || no.sintese || no.resumo || '');
 
-                // Evita duplicação quando resumo curto e alegação vêm do mesmo campo
                 if (questao && alegacao && questao.toLowerCase() === alegacao.toLowerCase()) {
                   questao = '';
                 } else if (!alegacao && questao) {
@@ -250,7 +265,6 @@ Formato obrigatório da resposta:
         return nome;
       }
 
-      // MODO 1: Minuta aberta (/minuta/direcionamento/...)
       if (location.pathname.includes('/minuta/direcionamento')) {
         const item = extrairDeDirecionamento(document, location.href);
         const payload = {
@@ -265,7 +279,6 @@ Formato obrigatório da resposta:
         return;
       }
 
-      // MODO 2: Lista de Pendências (/pendencias)
       if (!location.pathname.includes('/pendencias')) {
         statusUI('Abra a tela de Pendências ou uma Minuta no Galileu antes de executar.', '#92400e');
         setTimeout(() => ui.remove(), 6000);
@@ -378,9 +391,10 @@ Formato obrigatório da resposta:
   }
 
   // =========================================================================
-  // 2. UTILITÁRIOS E PERSISTÊNCIA
+  // 2. UTILITÁRIOS E PERSISTÊNCIA (LOCALSTORAGE + BACKUP GERAL)
   // =========================================================================
   const $ = (sel) => document.querySelector(sel);
+  const REGEX_CNJ = /\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/g;
 
   function escapeHtml(str) {
     return String(str || '')
@@ -398,6 +412,27 @@ Formato obrigatório da resposta:
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function extrairNumeroCNJ(str) {
+    const match = String(str || '').match(/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/);
+    return match ? match[0] : String(str || '').trim();
+  }
+
+  function normalizarComplexidade(valor) {
+    const v = normalizarBusca(valor);
+    if (v.includes('baix') || v.includes('simpl')) return 'Baixa';
+    if (v.includes('medi') || v.includes('intermed')) return 'Média';
+    if (v.includes('alt') || v.includes('complex')) return 'Alta';
+    return '';
+  }
+
+  function classeComplexidade(comp) {
+    const c = normalizarBusca(comp);
+    if (c === 'baixa') return 'comp-baixa';
+    if (c === 'media') return 'comp-media';
+    if (c === 'alta') return 'comp-alta';
+    return 'comp-pendente';
   }
 
   function inferirNaturezaExibicao(t) {
@@ -427,7 +462,7 @@ Formato obrigatório da resposta:
     el.textContent = msg;
     el.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
   }
 
   async function copiarTexto(texto, msgSucesso) {
@@ -445,12 +480,22 @@ Formato obrigatório da resposta:
     }
   }
 
+  function temTriagemIA() {
+    return Object.keys(estado.triagemIA?.itens || {}).length > 0;
+  }
+
   function salvarLocal() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
+        versao: 3,
         atualizadoEm: estado.atualizadoEm,
-        processos: estado.processos
+        processos: estado.processos,
+        triagemIA: estado.triagemIA,
+        preferencias: {
+          ordemCampo: estado.ordemCampo,
+          ordemDirecao: estado.ordemDirecao
+        }
       })
     );
   }
@@ -464,7 +509,50 @@ Formato obrigatório da resposta:
         estado.processos = dados.processos;
         estado.atualizadoEm = dados.atualizadoEm || null;
       }
+      if (dados.triagemIA && typeof dados.triagemIA === 'object') {
+        estado.triagemIA = {
+          atualizadoEm: dados.triagemIA.atualizadoEm || null,
+          itens: dados.triagemIA.itens || {}
+        };
+      }
+      if (dados.preferencias) {
+        if (['topicos', 'numero', 'ia'].includes(dados.preferencias.ordemCampo)) {
+          estado.ordemCampo = dados.preferencias.ordemCampo;
+        }
+        if (['asc', 'desc'].includes(dados.preferencias.ordemDirecao)) {
+          estado.ordemDirecao = dados.preferencias.ordemDirecao;
+        }
+      }
+      if (estado.ordemCampo === 'ia' && !temTriagemIA()) {
+        estado.ordemCampo = 'topicos';
+      }
     } catch {}
+  }
+
+  function exportarBackupGeral() {
+    if (!estado.processos.length) {
+      mostrarToast('Não há dados carregados para gerar backup.');
+      return;
+    }
+    const backup = {
+      versao: 3,
+      tipoArquivo: 'backup_completo_galileu',
+      exportadoEm: new Date().toISOString(),
+      geradoEm: estado.atualizadoEm || new Date().toISOString(),
+      processos: estado.processos,
+      triagemIA: estado.triagemIA,
+      preferencias: {
+        ordemCampo: estado.ordemCampo,
+        ordemDirecao: estado.ordemDirecao
+      }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-geral-galileu-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    const qtdIA = Object.keys(estado.triagemIA.itens || {}).length;
+    mostrarToast(`Backup Geral salvo! (${estado.processos.length} processos${qtdIA ? ` + ${qtdIA} no Filtro IA` : ''})`);
   }
 
   function formatarData(iso) {
@@ -483,10 +571,73 @@ Formato obrigatório da resposta:
   }
 
   // =========================================================================
-  // 3. FILTRAGEM E ORDENAÇÃO
+  // 3. PARSER INTELIGENTE DO FILTRO IA (JSON OU LISTA DE NÚMEROS)
+  // =========================================================================
+  function interpretarRespostaIA(textoBruto) {
+    const texto = String(textoBruto || '').trim();
+    if (!texto) return null;
+
+    const itens = {};
+
+    // 1. Tenta localizar um bloco JSON (com ou sem ```json ... ```)
+    const candidatosJson = [];
+    const blocosFenced = texto.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi);
+    for (const m of blocosFenced) {
+      if (m[1]) candidatosJson.push(m[1].trim());
+    }
+
+    const primeiroColchete = texto.indexOf('[');
+    const ultimoColchete = texto.lastIndexOf(']');
+    if (primeiroColchete !== -1 && ultimoColchete > primeiroColchete) {
+      candidatosJson.push(texto.slice(primeiroColchete, ultimoColchete + 1));
+    }
+    candidatosJson.push(texto);
+
+    for (const candidato of candidatosJson) {
+      try {
+        const parsed = JSON.parse(candidato);
+        const lista = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.processos) ? parsed.processos : null);
+        if (!lista || !lista.length) continue;
+
+        let ordem = 1;
+        for (const entry of lista) {
+          const numBruto = typeof entry === 'string'
+            ? entry
+            : (entry?.numero || entry?.processo || entry?.nr_processo || '');
+          const numero = extrairNumeroCNJ(numBruto);
+          if (!numero || itens[numero]) continue;
+          itens[numero] = {
+            ordem: Number(entry?.posicao || entry?.ordem) || ordem,
+            complexidade: typeof entry === 'object' ? normalizarComplexidade(entry?.complexidade || '') : '',
+            justificativa: typeof entry === 'object' ? String(entry?.justificativa || entry?.motivo || '').trim() : ''
+          };
+          ordem++;
+        }
+
+        if (Object.keys(itens).length > 0) {
+          return itens;
+        }
+      } catch {}
+    }
+
+    // 2. Fallback: extrai números CNJ na ordem em que aparecem no texto colado
+    const encontrados = texto.match(REGEX_CNJ) || [];
+    let ordem = 1;
+    for (const num of encontrados) {
+      if (itens[num]) continue;
+      itens[num] = { ordem, complexidade: '', justificativa: '' };
+      ordem++;
+    }
+
+    return Object.keys(itens).length > 0 ? itens : null;
+  }
+
+  // =========================================================================
+  // 4. FILTRAGEM E ORDENAÇÃO
   // =========================================================================
   function obterProcessosFiltradosEOrdenados() {
     const termo = normalizarBusca(estado.filtroTexto);
+    const mapaIA = estado.triagemIA?.itens || {};
 
     const lista = estado.processos
       .map((proc) => {
@@ -495,8 +646,12 @@ Formato obrigatório da resposta:
           naturezaNormalizada: inferirNaturezaExibicao(t)
         }));
 
+        const numeroLimpo = extrairNumeroCNJ(proc.numero);
+        const infoIA = mapaIA[proc.numero] || mapaIA[numeroLimpo] || null;
+
         const numeroMatch = termo && normalizarBusca(proc.numero).includes(termo);
-        const topicosBusca = !termo || numeroMatch
+        const iaMatch = termo && infoIA && normalizarBusca(`${infoIA.complexidade} ${infoIA.justificativa}`).includes(termo);
+        const topicosBusca = !termo || numeroMatch || iaMatch
           ? topicosNorm
           : topicosNorm.filter((t) =>
               normalizarBusca(`${t.titulo} ${t.questao} ${t.alegacao} ${t.origem}`).includes(termo)
@@ -506,13 +661,27 @@ Formato obrigatório da resposta:
           ...proc,
           topicosNorm,
           topicosBusca,
-          qtdTotal: topicosNorm.length
+          qtdTotal: topicosNorm.length,
+          infoIA
         };
       })
       .filter((proc) => !termo || proc.topicosBusca.length > 0);
 
     const dir = estado.ordemDirecao === 'asc' ? 1 : -1;
     lista.sort((a, b) => {
+      if (estado.ordemCampo === 'ia') {
+        const temA = Boolean(a.infoIA);
+        const temB = Boolean(b.infoIA);
+        // Processos ainda sem triagem IA sempre ficam ao final
+        if (temA && !temB) return -1;
+        if (!temA && temB) return 1;
+        if (temA && temB) {
+          if (a.infoIA.ordem !== b.infoIA.ordem) {
+            return (a.infoIA.ordem - b.infoIA.ordem) * dir;
+          }
+        }
+        return a.qtdTotal - b.qtdTotal;
+      }
       if (estado.ordemCampo === 'topicos') {
         if (a.qtdTotal !== b.qtdTotal) return (a.qtdTotal - b.qtdTotal) * dir;
         return String(a.numero).localeCompare(String(b.numero));
@@ -524,7 +693,7 @@ Formato obrigatório da resposta:
   }
 
   // =========================================================================
-  // 4. OTIMIZAÇÃO PARA IA EXTERNA
+  // 5. OTIMIZAÇÃO PARA IA EXTERNA
   // =========================================================================
   function gerarDadosOtimizadosParaIA() {
     return obterProcessosFiltradosEOrdenados().map((p) => ({
@@ -562,35 +731,61 @@ Formato obrigatório da resposta:
   }
 
   // =========================================================================
-  // 5. RENDERIZAÇÃO (DOIS PAINÉIS)
+  // 6. RENDERIZAÇÃO (DOIS PAINÉIS)
   // =========================================================================
   function atualizarControlesOrdenacao() {
     const btnTop = $('#btn-sort-topicos');
     const btnNum = $('#btn-sort-numero');
+    const btnIA = $('#btn-sort-ia');
 
     const topAtivo = estado.ordemCampo === 'topicos';
+    const numAtivo = estado.ordemCampo === 'numero';
+    const iaAtivo = estado.ordemCampo === 'ia';
+
     btnTop.classList.toggle('active', topAtivo);
-    btnNum.classList.toggle('active', !topAtivo);
+    btnNum.classList.toggle('active', numAtivo);
+    btnIA.classList.toggle('active', iaAtivo);
 
     const setaAtual = estado.ordemDirecao === 'asc' ? SVG.arrowUp : SVG.arrowDown;
     btnTop.querySelector('.sort-arrow').innerHTML = topAtivo ? setaAtual : SVG.arrowNeutral;
-    btnNum.querySelector('.sort-arrow').innerHTML = !topAtivo ? setaAtual : SVG.arrowNeutral;
+    btnNum.querySelector('.sort-arrow').innerHTML = numAtivo ? setaAtual : SVG.arrowNeutral;
+    btnIA.querySelector('.sort-arrow').innerHTML = iaAtivo ? setaAtual : SVG.arrowNeutral;
 
-    const legenda = topAtivo
-      ? (estado.ordemDirecao === 'asc' ? 'Menos tópicos primeiro' : 'Mais tópicos primeiro')
-      : (estado.ordemDirecao === 'asc' ? 'Número crescente' : 'Número decrescente');
+    // Contador de processos classificados no botão Filtro IA
+    const mapaIA = estado.triagemIA?.itens || {};
+    const qtdClassificados = estado.processos.filter(
+      (p) => Boolean(mapaIA[p.numero] || mapaIA[extrairNumeroCNJ(p.numero)])
+    ).length;
+    const badgeCount = $('#badge-ia-count');
+    if (qtdClassificados > 0) {
+      badgeCount.textContent = String(qtdClassificados);
+      badgeCount.classList.remove('hidden');
+    } else {
+      badgeCount.classList.add('hidden');
+    }
+
+    let legenda = '';
+    if (iaAtivo) {
+      legenda = estado.ordemDirecao === 'asc' ? 'IA: Mais simples primeiro' : 'IA: Mais complexos primeiro';
+    } else if (topAtivo) {
+      legenda = estado.ordemDirecao === 'asc' ? 'Menos tópicos primeiro' : 'Mais tópicos primeiro';
+    } else {
+      legenda = estado.ordemDirecao === 'asc' ? 'Número crescente' : 'Número decrescente';
+    }
     $('#sort-legenda').textContent = legenda;
   }
 
   function renderizarSidebar(lista) {
     const totalTopicos = lista.reduce((acc, p) => acc + p.qtdTotal, 0);
-    $('#contagem-lateral').textContent = `${lista.length} processo(s) · ${totalTopicos} tópico(s)`;
+    $('#contagem-lateral').textContent = `${lista.length} proc. · ${totalTopicos} tópicos`;
 
     const ul = $('#lista-lateral');
     if (lista.length === 0) {
       ul.innerHTML = `<li style="padding:18px 12px;font-size:0.84rem;color:var(--text-subtle);text-align:center;">Nenhum processo corresponde à busca.</li>`;
       return;
     }
+
+    const existeIA = temTriagemIA();
 
     ul.innerHTML = lista
       .map((proc) => {
@@ -604,17 +799,32 @@ Formato obrigatório da resposta:
         if (qtdPrej) partes.push(`${qtdPrej} Prej.`);
         if (qtdMer) partes.push(`${qtdMer} Mér.`);
 
+        const rankHtml = proc.infoIA
+          ? `<span class="badge-rank-ia" title="Posição no ranking da Triagem IA">#${escapeHtml(proc.infoIA.ordem)}</span>`
+          : '';
+
+        let compHtml = '';
+        if (proc.infoIA && proc.infoIA.complexidade) {
+          compHtml = `<span class="badge-comp ${classeComplexidade(proc.infoIA.complexidade)}">${escapeHtml(proc.infoIA.complexidade)}</span>`;
+        } else if (existeIA && !proc.infoIA) {
+          compHtml = `<span class="badge-comp comp-pendente">Sem IA</span>`;
+        }
+
         return `
           <li>
             <button type="button" class="proc-item ${ativo ? 'ativo' : ''}" data-numero="${escapeHtml(proc.numero)}" role="option" aria-selected="${ativo}">
               <div class="proc-item-linha1">
                 <div class="proc-item-id">
+                  ${rankHtml}
                   ${proc.classe ? `<span class="badge-classe">${escapeHtml(proc.classe)}</span>` : ''}
                   <span class="proc-item-num">${escapeHtml(proc.numero)}</span>
                 </div>
               </div>
               <div class="proc-item-linha2">
-                <span class="badge-qtd">${proc.qtdTotal} ${proc.qtdTotal === 1 ? 'tópico' : 'tópicos'}</span>
+                <div class="proc-item-badges">
+                  <span class="badge-qtd">${proc.qtdTotal} ${proc.qtdTotal === 1 ? 'tópico' : 'tópicos'}</span>
+                  ${compHtml}
+                </div>
                 <span class="mini-breakdown">${escapeHtml(partes.join(' · '))}</span>
               </div>
             </button>
@@ -665,6 +875,24 @@ Formato obrigatório da resposta:
       </button>
     `;
 
+    // Caixa com a classificação e justificativa da Triagem IA (se existir para este processo)
+    let boxIAHtml = '';
+    if (proc.infoIA) {
+      const badgeComp = proc.infoIA.complexidade
+        ? `<span class="badge-comp ${classeComplexidade(proc.infoIA.complexidade)}">Complexidade ${escapeHtml(proc.infoIA.complexidade)}</span>`
+        : '';
+      boxIAHtml = `
+        <div class="detalhe-ia-box">
+          <div class="detalhe-ia-head">
+            ${SVG.sparkle}
+            <span>Triagem IA · Posição #${escapeHtml(proc.infoIA.ordem)}</span>
+            ${badgeComp}
+          </div>
+          ${proc.infoIA.justificativa ? `<p class="detalhe-ia-texto">${escapeHtml(proc.infoIA.justificativa)}</p>` : ''}
+        </div>
+      `;
+    }
+
     const cardsHtml = topicosVisiveis.length
       ? topicosVisiveis
           .map((t, idx) => {
@@ -699,7 +927,7 @@ Formato obrigatório da resposta:
       : `<div class="detalhe-vazio"><p style="margin:0;">Nenhum tópico desta natureza para este processo.</p></div>`;
 
     container.innerHTML = `
-      <div class="detalhe-wrap" key="${escapeHtml(proc.numero)}">
+      <div class="detalhe-wrap">
         <header class="detalhe-header">
           <div class="detalhe-header-top">
             <div class="detalhe-id-group">
@@ -712,6 +940,8 @@ Formato obrigatório da resposta:
               ${linkGalileu}
             </div>
           </div>
+
+          ${boxIAHtml}
 
           <div class="detalhe-header-bottom">
             <div class="pills" role="group" aria-label="Filtrar tópicos por natureza">${pillsHtml}</div>
@@ -732,6 +962,7 @@ Formato obrigatório da resposta:
     $('#workspace').classList.toggle('hidden', !temDados);
     $('#btn-toggle-sidebar').classList.toggle('hidden', !temDados);
     $('#btn-abrir-ia').classList.toggle('hidden', !temDados);
+    $('#btn-backup-rapido').classList.toggle('hidden', !temDados);
 
     $('#workspace').classList.toggle('sidebar-recolhida', estado.sidebarRecolhida);
     $('#btn-toggle-sidebar').setAttribute('aria-expanded', String(!estado.sidebarRecolhida));
@@ -753,7 +984,7 @@ Formato obrigatório da resposta:
   }
 
   // =========================================================================
-  // 6. IMPORTAÇÃO, MODAIS E EVENTOS
+  // 7. IMPORTAÇÃO (EXTRAÇÃO GALILEU OU BACKUP GERAL) E MODAIS
   // =========================================================================
   function processarJsonImportado(conteudoTexto) {
     let json;
@@ -766,26 +997,56 @@ Formato obrigatório da resposta:
 
     const novos = Array.isArray(json) ? json : json.processos;
     if (!Array.isArray(novos)) {
-      mostrarToast('Formato não reconhecido. Use o JSON gerado pelo Script Extrator.');
+      mostrarToast('Formato não reconhecido. Use um JSON do Galileu ou um Backup Geral.');
       return;
     }
 
+    const ehBackupCompleto = json?.tipoArquivo === 'backup_completo_galileu' || Boolean(json?.triagemIA?.itens);
     const mesclar = $('#check-mesclar').checked;
-    if (mesclar && estado.processos.length > 0) {
-      const mapa = new Map(estado.processos.map((p) => [p.numero, p]));
-      novos.forEach((p) => {
-        if (p && p.numero) mapa.set(p.numero, p);
-      });
-      estado.processos = Array.from(mapa.values());
+
+    if (ehBackupCompleto) {
+      // Restaura estado completo (processos + Filtro IA + ordenação)
+      if (mesclar && estado.processos.length > 0) {
+        const mapa = new Map(estado.processos.map((p) => [p.numero, p]));
+        novos.forEach((p) => { if (p && p.numero) mapa.set(p.numero, p); });
+        estado.processos = Array.from(mapa.values());
+        estado.triagemIA = {
+          atualizadoEm: json.triagemIA?.atualizadoEm || estado.triagemIA.atualizadoEm,
+          itens: { ...(estado.triagemIA.itens || {}), ...(json.triagemIA?.itens || {}) }
+        };
+      } else {
+        estado.processos = novos.filter((p) => p && p.numero);
+        estado.triagemIA = {
+          atualizadoEm: json.triagemIA?.atualizadoEm || null,
+          itens: json.triagemIA?.itens || {}
+        };
+      }
+      if (json.preferencias?.ordemCampo && (json.preferencias.ordemCampo !== 'ia' || temTriagemIA())) {
+        estado.ordemCampo = json.preferencias.ordemCampo;
+        estado.ordemDirecao = json.preferencias.ordemDirecao || 'asc';
+      }
     } else {
-      estado.processos = novos.filter((p) => p && p.numero);
+      // Extração vinda do Galileu (preserva Filtro IA existente se estiver mesclando)
+      if (mesclar && estado.processos.length > 0) {
+        const mapa = new Map(estado.processos.map((p) => [p.numero, p]));
+        novos.forEach((p) => { if (p && p.numero) mapa.set(p.numero, p); });
+        estado.processos = Array.from(mapa.values());
+      } else {
+        estado.processos = novos.filter((p) => p && p.numero);
+      }
     }
 
     estado.atualizadoEm = json.geradoEm || new Date().toISOString();
     salvarLocal();
     fecharModais();
     renderizar();
-    mostrarToast(`${novos.length} processo(s) importado(s) com sucesso!`);
+
+    const qtdIA = Object.keys(estado.triagemIA.itens || {}).length;
+    if (ehBackupCompleto) {
+      mostrarToast(`Backup restaurado! ${novos.length} processo(s)${qtdIA ? ` e ${qtdIA} no Filtro IA` : ''}.`);
+    } else {
+      mostrarToast(`${novos.length} processo(s) importado(s) com sucesso!`);
+    }
   }
 
   function lerArquivo(file) {
@@ -803,16 +1064,27 @@ Formato obrigatório da resposta:
     const dados = gerarDadosOtimizadosParaIA();
     const totalTopicos = dados.reduce((acc, p) => acc + p.qtd_topicos, 0);
     $('#ia-resumo-dados').textContent =
-      `Pronto para enviar ${dados.length} processo(s) e ${totalTopicos} tópico(s) em formato compacto (sem IDs ou links internos).`;
+      `Pronto para enviar ${dados.length} processo(s) e ${totalTopicos} tópico(s). A IA devolverá a análise e um bloco final pronto para colar no Filtro IA.`;
     if (!$('#ia-prompt-texto').value.trim()) {
       $('#ia-prompt-texto').value = PROMPT_TRIAGEM_PADRAO;
     }
     $('#modal-ia').classList.remove('hidden');
   }
 
+  function abrirModalAplicarIA() {
+    const qtdAtual = Object.keys(estado.triagemIA?.itens || {}).length;
+    $('#status-ia-modal').innerHTML = qtdAtual > 0
+      ? `Há <strong>${qtdAtual} processo(s)</strong> atualmente salvos no Filtro IA. Cole uma nova resposta da IA abaixo para atualizar a ordem:`
+      : `Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira — a página extrai automaticamente a ordem, complexidade e justificativa).`;
+    $('#input-texto-ia').value = '';
+    $('#modal-aplicar-ia').classList.remove('hidden');
+    setTimeout(() => $('#input-texto-ia').focus(), 40);
+  }
+
   function fecharModais() {
     $('#modal-atualizar').classList.add('hidden');
     $('#modal-ia').classList.add('hidden');
+    $('#modal-aplicar-ia').classList.add('hidden');
   }
 
   function carregarExemplo() {
@@ -868,14 +1140,6 @@ Formato obrigatório da resposta:
             questao: 'Se os registros de ponto refletem a real jornada cumprida pelo trabalhador.',
             alegacao: 'Sustenta que os cartões contêm marcações variáveis e que o depoimento da testemunha ouvida a convite do autor apresenta contradições.',
             origem: 'Recurso Ordinário · p. 9'
-          },
-          {
-            ordem: '4',
-            natureza: 'Mérito',
-            titulo: 'INDENIZAÇÃO POR DANO MORAL. ASSÉDIO E QUANTUM',
-            questao: 'Se restou comprovado ato ilícito capaz de ensejar reparação extrapatrimonial.',
-            alegacao: 'Alega ausência de prova robusta do alegado tratamento rigoroso excessivo e, subsidiariamente, requer a redução do valor arbitrado.',
-            origem: 'Recurso Ordinário · p. 15'
           }
         ]
       }
@@ -883,16 +1147,21 @@ Formato obrigatório da resposta:
     estado.atualizadoEm = new Date().toISOString();
     estado.processoSelecionado = null;
     renderizar();
-    mostrarToast('Exemplo carregado! Teste a ordenação por tópicos e o botão Triagem IA.');
+    mostrarToast('Exemplo carregado! Teste o botão Triagem IA e o botão "+" do Filtro IA.');
   }
 
   function alternarOrdenacao(campo) {
+    if (campo === 'ia' && !temTriagemIA()) {
+      abrirModalAplicarIA();
+      return;
+    }
     if (estado.ordemCampo === campo) {
       estado.ordemDirecao = estado.ordemDirecao === 'asc' ? 'desc' : 'asc';
     } else {
       estado.ordemCampo = campo;
       estado.ordemDirecao = 'asc';
     }
+    salvarLocal();
     renderizar();
   }
 
@@ -907,16 +1176,25 @@ Formato obrigatório da resposta:
     $('#btn-abrir-modal').addEventListener('click', abrirModalAtualizar);
     $('#btn-empty-importar').addEventListener('click', abrirModalAtualizar);
     $('#btn-abrir-ia').addEventListener('click', abrirModalIA);
+    $('#btn-backup-rapido').addEventListener('click', exportarBackupGeral);
+    $('#btn-exportar-backup').addEventListener('click', exportarBackupGeral);
+
     $('#btn-fechar-modal').addEventListener('click', fecharModais);
     $('#btn-fechar-ia').addEventListener('click', fecharModais);
+    $('#btn-fechar-aplicar-ia').addEventListener('click', fecharModais);
     $('#btn-carregar-exemplo').addEventListener('click', carregarExemplo);
+
+    $('#btn-ia-ir-aplicar').addEventListener('click', () => {
+      fecharModais();
+      abrirModalAplicarIA();
+    });
 
     $('#btn-toggle-sidebar').addEventListener('click', () => {
       estado.sidebarRecolhida = !estado.sidebarRecolhida;
       renderizar();
     });
 
-    [$('#modal-atualizar'), $('#modal-ia')].forEach((modal) => {
+    [$('#modal-atualizar'), $('#modal-ia'), $('#modal-aplicar-ia')].forEach((modal) => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) fecharModais();
       });
@@ -926,9 +1204,55 @@ Formato obrigatório da resposta:
       if (e.key === 'Escape') fecharModais();
     });
 
-    // Ordenação
+    // Ordenação + Filtro IA
     $('#btn-sort-topicos').addEventListener('click', () => alternarOrdenacao('topicos'));
     $('#btn-sort-numero').addEventListener('click', () => alternarOrdenacao('numero'));
+    $('#btn-sort-ia').addEventListener('click', () => alternarOrdenacao('ia'));
+    $('#btn-add-ia').addEventListener('click', abrirModalAplicarIA);
+
+    // Aplicar e limpar Filtro IA
+    $('#btn-confirmar-ia').addEventListener('click', () => {
+      const texto = $('#input-texto-ia').value;
+      const itens = interpretarRespostaIA(texto);
+      if (!itens) {
+        mostrarToast('Não encontrei nenhum bloco JSON ou número de processo válido no texto colado.');
+        return;
+      }
+
+      estado.triagemIA = {
+        atualizadoEm: new Date().toISOString(),
+        itens
+      };
+      estado.ordemCampo = 'ia';
+      estado.ordemDirecao = 'asc';
+      salvarLocal();
+      fecharModais();
+      renderizar();
+
+      const totalEncontrados = Object.keys(itens).length;
+      const correspondentes = estado.processos.filter(
+        (p) => Boolean(itens[p.numero] || itens[extrairNumeroCNJ(p.numero)])
+      ).length;
+
+      mostrarToast(`Filtro IA aplicado! ${correspondentes} de ${totalEncontrados} processo(s) classificados na lista.`);
+    });
+
+    $('#btn-limpar-ia').addEventListener('click', () => {
+      if (!temTriagemIA()) {
+        fecharModais();
+        return;
+      }
+      if (!confirm('Remover a classificação do Filtro IA salva?')) return;
+      estado.triagemIA = { atualizadoEm: null, itens: {} };
+      if (estado.ordemCampo === 'ia') {
+        estado.ordemCampo = 'topicos';
+        estado.ordemDirecao = 'asc';
+      }
+      salvarLocal();
+      fecharModais();
+      renderizar();
+      mostrarToast('Filtro IA removido.');
+    });
 
     // Busca
     $('#campo-busca').addEventListener('input', (e) => {
@@ -936,7 +1260,7 @@ Formato obrigatório da resposta:
       renderizar();
     });
 
-    // Seleção de processo na lista lateral
+    // Seleção de processo
     $('#lista-lateral').addEventListener('click', (e) => {
       const btn = e.target.closest('.proc-item');
       if (!btn) return;
@@ -947,7 +1271,7 @@ Formato obrigatório da resposta:
       $('#painel-detalhe').scrollTop = 0;
     });
 
-    // Interações no Painel Direito (delegação)
+    // Interações no Painel Direito
     $('#painel-detalhe').addEventListener('click', (e) => {
       const btnCopiar = e.target.closest('.btn-copiar-num');
       if (btnCopiar) {
@@ -984,7 +1308,7 @@ Formato obrigatório da resposta:
       }
     });
 
-    // Dropzone (com preventDefault garantido no drop)
+    // Dropzone
     const dropzone = $('#dropzone');
     const inputArquivo = $('#input-arquivo');
 
@@ -1007,10 +1331,12 @@ Formato obrigatório da resposta:
         dropzone.classList.add('dragover');
       });
     });
-    dropzone.addEventListener('dragleave', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dropzone.classList.remove('dragover');
+    ['dragleave', 'drop'].forEach((ev) => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('dragover');
+      });
     });
     dropzone.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -1019,11 +1345,11 @@ Formato obrigatório da resposta:
       lerArquivo(e.dataTransfer?.files?.[0]);
     });
 
-    // Ações do Modal IA
+    // Ações do Modal Triagem IA
     $('#btn-ia-copiar-tudo').addEventListener('click', () => {
       copiarTexto(
         gerarTextoCompletoParaIA(),
-        'Prompt + dados otimizados copiados! Agora é só colar na IA externa.'
+        'Prompt + dados otimizados copiados! Cole na IA externa e depois traga o bloco JSON para o Filtro IA.'
       );
     });
 
@@ -1037,31 +1363,19 @@ Formato obrigatório da resposta:
       mostrarToast('JSON otimizado para IA baixado!');
     });
 
-    // Backup / Limpar
-    $('#btn-exportar-backup').addEventListener('click', () => {
-      if (!estado.processos.length) {
-        mostrarToast('Não há dados para exportar.');
-        return;
-      }
-      const blob = new Blob(
-        [JSON.stringify({ versao: 2, geradoEm: estado.atualizadoEm, processos: estado.processos }, null, 2)],
-        { type: 'application/json' }
-      );
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `backup-galileu-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    });
-
+    // Limpar tudo
     $('#btn-limpar-dados').addEventListener('click', () => {
-      if (!confirm('Deseja apagar todos os processos salvos neste navegador?')) return;
+      if (!confirm('Deseja apagar todos os processos e o Filtro IA salvos neste navegador?')) return;
       estado.processos = [];
       estado.atualizadoEm = null;
+      estado.triagemIA = { atualizadoEm: null, itens: {} };
       estado.processoSelecionado = null;
+      estado.ordemCampo = 'topicos';
+      estado.ordemDirecao = 'asc';
       localStorage.removeItem(STORAGE_KEY);
       fecharModais();
       renderizar();
-      mostrarToast('Dados locais removidos.');
+      mostrarToast('Todos os dados locais foram removidos.');
     });
   }
 

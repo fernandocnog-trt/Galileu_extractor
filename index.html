@@ -35,7 +35,7 @@
           <span>Copiar Script</span>
         </button>
 
-        <button type="button" class="btn btn-secondary hidden" id="btn-abrir-ia" title="Gerar prompt e JSON otimizado para triagem de complexidade em IA externa">
+        <button type="button" class="btn btn-secondary hidden" id="btn-abrir-ia" title="Gerar prompt e dados otimizados para triagem em IA externa">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
             <path d="M5 19l.8 2.2L8 22l-2.2.8L5 25l-.8-2.2L2 22l2.2-.8L5 19z" transform="translate(0 -3)"></path>
@@ -43,7 +43,16 @@
           <span>Triagem IA</span>
         </button>
 
-        <button type="button" class="btn btn-primary" id="btn-abrir-modal">
+        <button type="button" class="btn btn-secondary hidden" id="btn-backup-rapido" title="Baixar Backup Geral (Processos + Tópicos + Filtro IA) para usar em outro computador">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Backup</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="btn-abrir-modal" title="Importar JSON do Galileu ou restaurar um Backup Geral">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="17 8 12 3 7 8"></polyline>
@@ -59,12 +68,12 @@
   <section class="empty-state" id="empty-state">
     <div class="empty-card">
       <h2>Seu painel minimalista do Galileu</h2>
-      <p>Visualize seus processos em dois painéis — <strong>lista ordenável à esquerda</strong> e <strong>tópicos recursais à direita</strong> — tudo salvo localmente no seu navegador.</p>
+      <p>Visualize seus processos em dois painéis, priorize com o <strong>Filtro IA</strong> e leve seus dados para qualquer computador com o <strong>Backup Geral</strong>.</p>
 
       <ol class="steps">
         <li><strong>Copie o script extrator</strong> clicando no botão abaixo.</li>
         <li>No <strong>Galileu</strong> (em <code>/pendencias</code> ou dentro de uma minuta), aperte <code>F12</code> &rarr; aba <strong>Console</strong>, cole o script e aperte <strong>Enter</strong>.</li>
-        <li><strong>Arraste o arquivo <code>.json</code></strong> gerado para cá.</li>
+        <li><strong>Arraste o arquivo <code>.json</code></strong> gerado (ou um <strong>Backup Geral</strong> salvo antes) para cá.</li>
       </ol>
 
       <div class="empty-actions">
@@ -74,7 +83,7 @@
         </button>
         <button type="button" class="btn btn-secondary" id="btn-empty-importar">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-          <span>Carregar JSON</span>
+          <span>Carregar JSON / Backup</span>
         </button>
         <button type="button" class="btn btn-ghost" id="btn-carregar-exemplo">Ver exemplo</button>
       </div>
@@ -99,15 +108,36 @@
           />
         </div>
 
-        <div class="sort-bar" role="group" aria-label="Ordenar processos">
-          <button type="button" class="btn-sort active" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
-            <span class="sort-label">Qtd. Tópicos</span>
-            <span class="sort-arrow" aria-hidden="true"></span>
-          </button>
-          <button type="button" class="btn-sort" id="btn-sort-numero" data-campo="numero" title="Ordenar por número do processo">
-            <span class="sort-label">Nº Processo</span>
-            <span class="sort-arrow" aria-hidden="true"></span>
-          </button>
+        <div class="sort-controls" role="group" aria-label="Ordenar processos">
+          <div class="sort-bar">
+            <button type="button" class="btn-sort active" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
+              <span class="sort-label">Qtd. Tópicos</span>
+              <span class="sort-arrow" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="btn-sort" id="btn-sort-numero" data-campo="numero" title="Ordenar por número do processo">
+              <span class="sort-label">Nº Processo</span>
+              <span class="sort-arrow" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="sort-ia-group">
+            <button type="button" class="btn-sort btn-sort-ia" id="btn-sort-ia" data-campo="ia" title="Ordenar pela classificação da Triagem IA">
+              <span class="sort-ia-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                </svg>
+                <span>Filtro IA</span>
+                <span class="badge-ia-count hidden" id="badge-ia-count"></span>
+              </span>
+              <span class="sort-arrow" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="btn-sort-ia-add" id="btn-add-ia" title="Colar ou atualizar lista ordenada pela IA" aria-label="Colar ou atualizar lista do Filtro IA">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="painel-meta-bar">
@@ -123,11 +153,11 @@
     <section class="painel-detalhe" id="painel-detalhe" aria-live="polite"></section>
   </main>
 
-  <!-- Modal: Atualizar JSON -->
+  <!-- Modal: Atualizar JSON / Restaurar Backup -->
   <div class="modal-backdrop hidden" id="modal-atualizar" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="modal-titulo">Atualizar dados do Galileu</h2>
+        <h2 id="modal-titulo">Atualizar dados ou Restaurar Backup</h2>
         <button type="button" class="btn-icon" id="btn-fechar-modal" aria-label="Fechar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
@@ -152,8 +182,8 @@
           <div class="step-head">
             <span class="step-num">2</span>
             <div>
-              <h3>Importar arquivo JSON</h3>
-              <p>Os dados ficam salvos apenas neste navegador (nada é enviado para servidores externos).</p>
+              <h3>Importar JSON do Galileu ou Backup Geral</h3>
+              <p>Se você importar um <strong>Backup Geral</strong>, os processos e o <strong>Filtro IA</strong> são restaurados juntos.</p>
             </div>
           </div>
 
@@ -165,12 +195,12 @@
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
             <strong>Arraste o arquivo <code>.json</code> aqui</strong>
-            <span>ou clique para selecionar no computador</span>
+            <span>aceita extração do Galileu ou Backup Geral completo</span>
           </div>
 
           <label class="modo-mesclar">
             <input type="checkbox" id="check-mesclar" checked />
-            <span><strong>Mesclar com processos já salvos</strong> (desmarque para substituir tudo)</span>
+            <span><strong>Mesclar com processos já salvos</strong> (mantém seu Filtro IA atual ao importar novos processos)</span>
           </label>
         </div>
       </div>
@@ -178,17 +208,17 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost btn-danger-text" id="btn-limpar-dados">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
-          <span>Limpar dados</span>
+          <span>Limpar tudo</span>
         </button>
-        <button type="button" class="btn btn-ghost" id="btn-exportar-backup">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span>Exportar backup</span>
+        <button type="button" class="btn btn-secondary" id="btn-exportar-backup">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          <span>Exportar Backup Geral</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Triagem Inteligente (Prompt + JSON Otimizado para IA Externa) -->
+  <!-- Modal: Triagem Inteligente (Enviar para IA Externa) -->
   <div class="modal-backdrop hidden" id="modal-ia" role="dialog" aria-modal="true" aria-labelledby="modal-ia-titulo">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -202,25 +232,67 @@
         <p class="ia-intro" id="ia-resumo-dados"></p>
 
         <div class="ia-field">
-          <label for="ia-prompt-texto">Prompt especializado (Direito do Trabalho · 2º Grau) — editável se desejar:</label>
-          <textarea id="ia-prompt-texto" rows="9"></textarea>
+          <label for="ia-prompt-texto">Prompt trabalhista (já pede o bloco final para colar no Filtro IA) — editável:</label>
+          <textarea id="ia-prompt-texto" rows="10"></textarea>
         </div>
 
         <p class="ia-aviso">
-          <strong>Atenção LGPD:</strong> O arquivo gerado remove IDs e links internos, mantendo apenas número do processo, títulos e resumos dos tópicos. Evite enviar processos em segredo de justiça para modelos públicos.
+          <strong>Atenção LGPD:</strong> O texto otimizado remove IDs e links internos, mantendo apenas número do processo, títulos e resumos dos tópicos. Evite enviar processos em segredo de justiça para modelos públicos.
         </p>
 
         <div class="ia-actions">
           <button type="button" class="btn btn-primary" id="btn-ia-copiar-tudo">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            <span>Copiar Prompt + Dados Otimizados</span>
+            <span>Copiar Prompt + Dados</span>
           </button>
 
           <button type="button" class="btn btn-secondary" id="btn-ia-baixar-json">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span>Baixar JSON Otimizado (IA)</span>
+            <span>Baixar JSON Otimizado</span>
+          </button>
+
+          <button type="button" class="btn btn-ghost" id="btn-ia-ir-aplicar">
+            <span>Já tenho a resposta &rarr; Colar no Filtro IA</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Aplicar Resposta do Filtro IA -->
+  <div class="modal-backdrop hidden" id="modal-aplicar-ia" role="dialog" aria-modal="true" aria-labelledby="modal-aplicar-ia-titulo">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-aplicar-ia-titulo">Aplicar Classificação do Filtro IA</h2>
+        <button type="button" class="btn-icon" id="btn-fechar-aplicar-ia" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="ia-intro" id="status-ia-modal">
+          Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira — a página extrai automaticamente a ordem, a complexidade e a justificativa).
+        </p>
+
+        <div class="ia-field">
+          <label for="input-texto-ia">Resposta da IA (bloco JSON ou lista ordenada de números de processo):</label>
+          <textarea
+            id="input-texto-ia"
+            rows="9"
+            placeholder='Cole aqui o bloco JSON retornado pela IA, ex.:&#10;[&#10;  { "numero": "0000102-11.2025.5.23.0004", "complexidade": "Baixa", "justificativa": "Temas pacificados de direito." },&#10;  { "numero": "0001644-06.2025.5.23.0076", "complexidade": "Alta", "justificativa": "Laudo pericial e prova oral." }&#10;]'
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-danger-text" id="btn-limpar-ia">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+          <span>Limpar Filtro IA</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-confirmar-ia">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Salvar e Ordenar pelo Filtro IA</span>
+        </button>
       </div>
     </div>
   </div>

@@ -16,6 +16,10 @@
   --indigo-text: #3730a3;
   --slate-bg: #f1f5f9;
   --slate-text: #334155;
+  --green-bg: #dcfce7;
+  --green-text: #166534;
+  --red-bg: #fee2e2;
+  --red-text: #991b1b;
   --danger: #b91c1c;
   --topbar-h: 62px;
   --radius: 12px;
@@ -260,11 +264,11 @@ body {
 }
 
 /* =========================================================================
-   WORKSPACE EM 2 PAINÉIS (MASTER-DETAIL)
+   WORKSPACE EM 2 PAINÉIS
    ========================================================================= */
 .workspace {
   display: grid;
-  grid-template-columns: 350px 1fr;
+  grid-template-columns: 360px 1fr;
   height: calc(100vh - var(--topbar-h));
   overflow: hidden;
   transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -274,7 +278,7 @@ body {
   grid-template-columns: 0px 1fr;
 }
 
-/* Painel Esquerdo: Lista de Processos */
+/* Painel Esquerdo */
 .painel-processos {
   background: var(--surface);
   border-right: 1px solid var(--border);
@@ -297,7 +301,7 @@ body {
   background: var(--surface-soft);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .search-wrap {
@@ -316,7 +320,7 @@ body {
 .search-wrap input {
   width: 100%;
   padding: 9px 12px 9px 34px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface);
@@ -329,7 +333,13 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Botões de Ordenação */
+/* Controles de Ordenação + Filtro IA */
+.sort-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .sort-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -368,11 +378,60 @@ body {
   align-items: center;
 }
 
+/* Grupo Filtro IA + botão "+" */
+.sort-ia-group {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.btn-sort-ia {
+  flex: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.sort-ia-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-ia-count {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-sort-ia-add {
+  width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-left: none;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-sort-ia-add:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 .painel-meta-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--text-subtle);
 }
 
@@ -400,7 +459,7 @@ body {
   border: 1px solid var(--border);
   border-left: 3px solid transparent;
   border-radius: 10px;
-  padding: 11px 12px;
+  padding: 10px 12px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
   display: flex;
@@ -425,14 +484,24 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .proc-item-id {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
+}
+
+.badge-rank-ia {
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #111827;
+  color: #fff;
+  flex-shrink: 0;
 }
 
 .badge-classe {
@@ -453,7 +522,7 @@ body {
 
 .proc-item-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 700;
   color: var(--text);
   overflow: hidden;
@@ -465,21 +534,28 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.75rem;
+  gap: 6px;
+  font-size: 0.74rem;
   color: var(--text-subtle);
+  flex-wrap: wrap;
+}
+
+.proc-item-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .badge-qtd {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 99px;
   background: var(--slate-bg);
   color: var(--slate-text);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
 }
 
 .proc-item.ativo .badge-qtd {
@@ -487,8 +563,36 @@ body {
   color: var(--accent);
 }
 
+.badge-comp {
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+
+.comp-baixa {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.comp-media {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.comp-alta {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+.comp-pendente {
+  background: var(--slate-bg);
+  color: var(--text-subtle);
+  font-weight: 600;
+}
+
 .mini-breakdown {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--text-subtle);
   white-space: nowrap;
 }
@@ -528,7 +632,7 @@ body {
   margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 .detalhe-header-top {
@@ -542,13 +646,13 @@ body {
 .detalhe-id-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 
 .detalhe-numero {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -558,6 +662,32 @@ body {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.detalhe-ia-box {
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(91, 33, 102, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detalhe-ia-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--accent);
+  flex-wrap: wrap;
+}
+
+.detalhe-ia-texto {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 .btn-mini {
@@ -621,7 +751,7 @@ body {
   color: #fff;
 }
 
-/* Cards de Tópicos (Sanfona elegante) */
+/* Cards de Tópicos */
 .topicos-stack {
   display: flex;
   flex-direction: column;
@@ -892,12 +1022,14 @@ body {
   padding: 12px 20px;
   background: var(--surface-soft);
   border-top: 1px solid var(--border);
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* Modal IA */
 .ia-intro {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   color: var(--text-muted);
 }
 
@@ -915,8 +1047,8 @@ body {
 
 .ia-field textarea {
   width: 100%;
-  font-family: inherit;
-  font-size: 0.83rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
   line-height: 1.5;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
@@ -924,6 +1056,11 @@ body {
   resize: vertical;
   color: var(--text);
   background: var(--surface-soft);
+}
+
+#ia-prompt-texto {
+  font-family: inherit;
+  font-size: 0.83rem;
 }
 
 .ia-field textarea:focus {
@@ -944,8 +1081,9 @@ body {
 
 .ia-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 /* Toast */
@@ -979,7 +1117,7 @@ body {
   .painel-processos {
     border-right: none;
     border-bottom: 1px solid var(--border);
-    max-height: 45vh;
+    max-height: 48vh;
   }
   .painel-detalhe {
     padding: 18px 14px 48px;
