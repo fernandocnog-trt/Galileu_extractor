@@ -46,7 +46,12 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     collapseAll: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 4 12 9 17 4"></polyline><polyline points="7 20 12 15 17 20"></polyline></svg>`,
     sidebar: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>`,
     sparkle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path></svg>`,
-    calendar: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`
+    calendar: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
+    layers: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>`,
+    trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`,
+    dotSolid: `<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="5"></circle></svg>`,
+    dotHollow: `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="4"></circle></svg>`,
+    check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`
   };
 
   // Estado da aplicação
@@ -57,6 +62,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       atualizadoEm: null,
       itens: {}
     },
+    concluidos: {},        // { [numero]: true }
     processoSelecionado: null,
     filtroTexto: '',
     filtroNatureza: 'todas',
@@ -66,6 +72,9 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     sidebarRecolhida: false,
     todosTopicosAbertos: true
   };
+
+  // Guarda o último item excluído manualmente para o botão "Desfazer"
+  let ultimoExcluido = null;
 
   // =========================================================================
   // 1. SCRIPT EXTRATOR (Coleta Número, Classe, PRAZO e Tópicos do Galileu)
@@ -288,7 +297,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         return;
       }
 
-      // Localiza dinamicamente o índice da coluna "Prazo" no cabeçalho da tabela
       const ths = Array.from(document.querySelectorAll('table thead th'));
       let idxPrazo = ths.findIndex((th) => limpar(th.textContent).toLowerCase().includes('prazo'));
       if (idxPrazo === -1) idxPrazo = 6;
@@ -391,7 +399,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
       const nome = baixarJson(payloadFinal);
       statusUI(
-        `Pronto! ${extraidos.length} de ${prontosParaDirecionar.length} processo(s) com prazos e tópicos salvos em ${nome}.`,
+        `Pronto! ${extraidos.length} de ${prontosParaDirecionar.length} processo(s) salvos em ${nome}.`,
         '#166534'
       );
       setTimeout(() => ui.remove(), 9000);
@@ -403,7 +411,65 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 2. INTELIGÊNCIA DE PRAZO (CÁLCULO DINÂMICO CONTRA A DATA ATUAL)
+  // 2. TOOLTIP FLUTUANTE INSTANTÂNEO (ZERO CLIPPING)
+  // =========================================================================
+  const $ = (sel) => document.querySelector(sel);
+
+  function inicializarTooltips() {
+    const tipEl = $('#floating-tooltip');
+    let alvoAtual = null;
+
+    const posicionar = (el) => {
+      const texto = el.getAttribute('data-tip');
+      if (!texto) return;
+      tipEl.textContent = texto;
+      tipEl.classList.remove('hidden');
+
+      const rect = el.getBoundingClientRect();
+      const tipRect = tipEl.getBoundingClientRect();
+      let left = rect.left + rect.width / 2;
+      const margem = 10;
+      const halfW = tipRect.width / 2;
+      if (left - halfW < margem) left = halfW + margem;
+      if (left + halfW > window.innerWidth - margem) left = window.innerWidth - halfW - margem;
+
+      let top = rect.top - tipRect.height - 8;
+      if (top < margem) top = rect.bottom + 8;
+
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+    };
+
+    const esconder = () => {
+      alvoAtual = null;
+      tipEl.classList.add('hidden');
+    };
+
+    document.addEventListener('mouseover', (e) => {
+      const alvo = e.target.closest('[data-tip]');
+      if (!alvo) {
+        if (alvoAtual) esconder();
+        return;
+      }
+      if (alvo !== alvoAtual) {
+        alvoAtual = alvo;
+        posicionar(alvo);
+      }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (!alvoAtual) return;
+      if (!e.relatedTarget || !alvoAtual.contains(e.relatedTarget)) {
+        esconder();
+      }
+    });
+
+    document.addEventListener('scroll', esconder, true);
+    document.addEventListener('mousedown', esconder);
+  }
+
+  // =========================================================================
+  // 3. INTELIGÊNCIA DE PRAZO
   // =========================================================================
   function parseDataBR(str) {
     const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -480,7 +546,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       timestamp: dataPrazo.getTime(),
       diffDias,
       status: 'ok',
-      rotuloCurto: `${prazoStr} (${diffDias}d)`,
+      rotuloCurto: prazoStr,
       rotuloDetalhe: `Prazo ${prazoStr} · Vence em ${diffDias} dias`
     };
   }
@@ -488,23 +554,23 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   function renderBadgePrazo(prazoInfo, modoDetalhe = false) {
     if (!prazoInfo || !prazoInfo.valido) return '';
     const texto = modoDetalhe ? prazoInfo.rotuloDetalhe : prazoInfo.rotuloCurto;
+    const tip = escapeHtml(prazoInfo.rotuloDetalhe);
 
     if (prazoInfo.status === 'vencido') {
-      return `<span class="badge-prazo badge-prazo-vencido" title="Prazo original: ${escapeHtml(prazoInfo.dataTexto)}"><span class="pulso-dot pulso-dot-vermelho" aria-hidden="true"></span><span>${escapeHtml(texto)}</span></span>`;
+      return `<span class="badge-prazo badge-prazo-vencido" data-tip="${tip}"><span class="pulso-dot pulso-dot-vermelho" aria-hidden="true"></span><span>${escapeHtml(texto)}</span></span>`;
     }
     if (prazoInfo.status === 'hoje') {
-      return `<span class="badge-prazo badge-prazo-hoje" title="Prazo original: ${escapeHtml(prazoInfo.dataTexto)}"><span class="pulso-dot pulso-dot-ambar" aria-hidden="true"></span><span>${escapeHtml(texto)}</span></span>`;
+      return `<span class="badge-prazo badge-prazo-hoje" data-tip="${tip}"><span class="pulso-dot pulso-dot-ambar" aria-hidden="true"></span><span>${escapeHtml(texto)}</span></span>`;
     }
     if (prazoInfo.status === 'urgente') {
-      return `<span class="badge-prazo badge-prazo-urgente" title="Prazo original: ${escapeHtml(prazoInfo.dataTexto)}">${SVG.calendar}<span>${escapeHtml(texto)}</span></span>`;
+      return `<span class="badge-prazo badge-prazo-urgente" data-tip="${tip}">${SVG.calendar}<span>${escapeHtml(texto)}</span></span>`;
     }
-    return `<span class="badge-prazo badge-prazo-ok" title="Prazo original: ${escapeHtml(prazoInfo.dataTexto)}">${SVG.calendar}<span>${escapeHtml(texto)}</span></span>`;
+    return `<span class="badge-prazo badge-prazo-ok" data-tip="${tip}">${SVG.calendar}<span>${escapeHtml(texto)}</span></span>`;
   }
 
   // =========================================================================
-  // 3. UTILITÁRIOS E PERSISTÊNCIA
+  // 4. UTILITÁRIOS E PERSISTÊNCIA
   // =========================================================================
-  const $ = (sel) => document.querySelector(sel);
   const REGEX_CNJ = /\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/g;
 
   function escapeHtml(str) {
@@ -543,7 +609,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     if (c === 'baixa') return 'comp-baixa';
     if (c === 'media') return 'comp-media';
     if (c === 'alta') return 'comp-alta';
-    return 'comp-pendente';
+    return '';
   }
 
   function inferirNaturezaExibicao(t) {
@@ -568,12 +634,26 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   let toastTimer = null;
-  function mostrarToast(msg) {
+  function mostrarToast(msg, comBotaoDesfazer = false) {
     const el = $('#toast');
-    el.textContent = msg;
+    el.innerHTML = '';
+
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+
+    if (comBotaoDesfazer && ultimoExcluido) {
+      const btnUndo = document.createElement('button');
+      btnUndo.type = 'button';
+      btnUndo.className = 'btn-toast-undo';
+      btnUndo.textContent = 'Desfazer';
+      btnUndo.addEventListener('click', desfazerUltimaExclusao);
+      el.appendChild(btnUndo);
+    }
+
     el.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), comBotaoDesfazer ? 5500 : 3600);
   }
 
   async function copiarTexto(texto, msgSucesso) {
@@ -599,10 +679,11 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        versao: 3,
+        versao: 4,
         atualizadoEm: estado.atualizadoEm,
         processos: estado.processos,
         triagemIA: estado.triagemIA,
+        concluidos: estado.concluidos,
         preferencias: {
           ordemCampo: estado.ordemCampo,
           ordemDirecao: estado.ordemDirecao
@@ -626,6 +707,9 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
           itens: dados.triagemIA.itens || {}
         };
       }
+      if (dados.concluidos && typeof dados.concluidos === 'object') {
+        estado.concluidos = dados.concluidos;
+      }
       if (dados.preferencias) {
         if (['prazo', 'topicos', 'numero', 'ia'].includes(dados.preferencias.ordemCampo)) {
           estado.ordemCampo = dados.preferencias.ordemCampo;
@@ -646,12 +730,13 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       return;
     }
     const backup = {
-      versao: 3,
+      versao: 4,
       tipoArquivo: 'backup_completo_galileu',
       exportadoEm: new Date().toISOString(),
       geradoEm: estado.atualizadoEm || new Date().toISOString(),
       processos: estado.processos,
       triagemIA: estado.triagemIA,
+      concluidos: estado.concluidos,
       preferencias: {
         ordemCampo: estado.ordemCampo,
         ordemDirecao: estado.ordemDirecao
@@ -663,7 +748,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     a.download = `backup-geral-galileu-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     const qtdIA = Object.keys(estado.triagemIA.itens || {}).length;
-    mostrarToast(`Backup Geral salvo! (${estado.processos.length} processos${qtdIA ? ` + ${qtdIA} no Filtro IA` : ''})`);
+    const qtdConc = Object.keys(estado.concluidos || {}).filter((k) => estado.concluidos[k]).length;
+    mostrarToast(`Backup Geral salvo! (${estado.processos.length} proc.${qtdIA ? ` · ${qtdIA} IA` : ''}${qtdConc ? ` · ${qtdConc} concl.` : ''})`);
   }
 
   function formatarData(iso) {
@@ -682,7 +768,63 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 4. PARSER DO FILTRO IA
+  // 5. AÇÕES NO PROCESSO: CONCLUÍDO E EXCLUSÃO MANUAL COM DESFAZER
+  // =========================================================================
+  function alternarConcluido(numero, marcado) {
+    if (marcado) {
+      estado.concluidos[numero] = true;
+    } else {
+      delete estado.concluidos[numero];
+    }
+    salvarLocal();
+    renderizar();
+  }
+
+  function excluirProcessoManual(numero) {
+    const idx = estado.processos.findIndex((p) => p.numero === numero);
+    if (idx === -1) return;
+
+    const proc = estado.processos[idx];
+    const numLimpo = extrairNumeroCNJ(numero);
+    ultimoExcluido = {
+      proc,
+      indice: idx,
+      concluido: Boolean(estado.concluidos[numero]),
+      iaKey: estado.triagemIA.itens[numero] ? numero : (estado.triagemIA.itens[numLimpo] ? numLimpo : null),
+      iaItem: estado.triagemIA.itens[numero] || estado.triagemIA.itens[numLimpo] || null
+    };
+
+    estado.processos.splice(idx, 1);
+    delete estado.concluidos[numero];
+    if (ultimoExcluido.iaKey) {
+      delete estado.triagemIA.itens[ultimoExcluido.iaKey];
+    }
+    if (estado.processoSelecionado === numero) {
+      estado.processoSelecionado = null;
+    }
+
+    salvarLocal();
+    renderizar();
+    mostrarToast(`Processo ${numero} removido.`, true);
+  }
+
+  function desfazerUltimaExclusao() {
+    if (!ultimoExcluido) return;
+    const { proc, indice, concluido, iaKey, iaItem } = ultimoExcluido;
+    const pos = Math.min(indice, estado.processos.length);
+    estado.processos.splice(pos, 0, proc);
+    if (concluido) estado.concluidos[proc.numero] = true;
+    if (iaKey && iaItem) estado.triagemIA.itens[iaKey] = iaItem;
+    estado.processoSelecionado = proc.numero;
+    ultimoExcluido = null;
+
+    salvarLocal();
+    renderizar();
+    mostrarToast(`Processo ${proc.numero} restaurado!`);
+  }
+
+  // =========================================================================
+  // 6. PARSER DO FILTRO IA
   // =========================================================================
   function interpretarRespostaIA(textoBruto) {
     const texto = String(textoBruto || '').trim();
@@ -739,7 +881,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 5. FILTRAGEM E ORDENAÇÃO (INCLUINDO PRAZO)
+  // 7. FILTRAGEM E ORDENAÇÃO
   // =========================================================================
   function enriquecerProcessos() {
     const mapaIA = estado.triagemIA?.itens || {};
@@ -751,13 +893,15 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       const numeroLimpo = extrairNumeroCNJ(proc.numero);
       const infoIA = mapaIA[proc.numero] || mapaIA[numeroLimpo] || null;
       const prazoInfo = avaliarPrazo(proc.prazo);
+      const concluido = Boolean(estado.concluidos[proc.numero]);
 
       return {
         ...proc,
         topicosNorm,
         qtdTotal: topicosNorm.length,
         infoIA,
-        prazoInfo
+        prazoInfo,
+        concluido
       };
     });
   }
@@ -766,7 +910,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     const termo = normalizarBusca(estado.filtroTexto);
     const todosEnriquecidos = enriquecerProcessos();
 
-    // Atualiza contadores dos filtros rápidos de prazo sobre todos os processos
     const qtdVencidos = todosEnriquecidos.filter((p) => p.prazoInfo.status === 'vencido').length;
     const qtdProximos = todosEnriquecidos.filter(
       (p) => p.prazoInfo.valido && p.prazoInfo.diffDias >= 0 && p.prazoInfo.diffDias <= 7
@@ -829,7 +972,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 6. OTIMIZAÇÃO PARA IA EXTERNA (COM PRAZO INCLUSO)
+  // 8. OTIMIZAÇÃO PARA IA EXTERNA
   // =========================================================================
   function gerarDadosOtimizadosParaIA() {
     return obterProcessosFiltradosEOrdenados().map((p) => ({
@@ -868,7 +1011,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 7. RENDERIZAÇÃO (DOIS PAINÉIS)
+  // 9. RENDERIZAÇÃO MINIMALISTA (DOIS PAINÉIS)
   // =========================================================================
   function atualizarControlesOrdenacao() {
     const botoes = {
@@ -886,12 +1029,10 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       btn.querySelector('.sort-arrow').innerHTML = ativo ? setaAtual : SVG.arrowNeutral;
     });
 
-    // Pills de filtro de prazo
     document.querySelectorAll('.prazo-pill').forEach((pill) => {
       pill.classList.toggle('active', pill.dataset.prazo === estado.filtroPrazo);
     });
 
-    // Contador de processos classificados no botão Filtro IA
     const mapaIA = estado.triagemIA?.itens || {};
     const qtdClassificados = estado.processos.filter(
       (p) => Boolean(mapaIA[p.numero] || mapaIA[extrairNumeroCNJ(p.numero)])
@@ -913,9 +1054,24 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     $('#sort-legenda').textContent = legendas[estado.ordemCampo] || '';
   }
 
+  function renderSinalIA(infoIA, existeIA) {
+    if (infoIA && infoIA.complexidade) {
+      const c = normalizarBusca(infoIA.complexidade);
+      const cls = c === 'baixa' ? 'sinal-ia-baixa' : (c === 'media' ? 'sinal-ia-media' : 'sinal-ia-alta');
+      const tip = `Complexidade IA: ${infoIA.complexidade} · Posição #${infoIA.ordem}`;
+      return `<span class="sinal-ia ${cls}" data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${SVG.dotSolid}</span>`;
+    }
+    if (existeIA && !infoIA) {
+      const tip = 'Novo processo — ainda sem classificação no Filtro IA';
+      return `<span class="sinal-ia sinal-ia-pendente" data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${SVG.dotHollow}</span>`;
+    }
+    return '';
+  }
+
   function renderizarSidebar(lista) {
-    const totalTopicos = lista.reduce((acc, p) => acc + p.qtdTotal, 0);
-    $('#contagem-lateral').textContent = `${lista.length} proc. · ${totalTopicos} tópicos`;
+    const totalConcluidos = lista.filter((p) => p.concluido).length;
+    const sufixoConc = totalConcluidos > 0 ? ` · ${totalConcluidos} concl.` : '';
+    $('#contagem-lateral').textContent = `${lista.length} proc.${sufixoConc}`;
 
     const ul = $('#lista-lateral');
     if (lista.length === 0) {
@@ -928,39 +1084,55 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     ul.innerHTML = lista
       .map((proc) => {
         const ativo = proc.numero === estado.processoSelecionado;
-        const vencidoClass = proc.prazoInfo.status === 'vencido' ? 'item-vencido' : '';
+        const vencidoClass = proc.prazoInfo.status === 'vencido' && !proc.concluido ? 'item-vencido' : '';
+        const concluidoClass = proc.concluido ? 'item-concluido' : '';
 
         const rankHtml = proc.infoIA
-          ? `<span class="badge-rank-ia" title="Posição no ranking da Triagem IA">#${escapeHtml(proc.infoIA.ordem)}</span>`
+          ? `<span class="badge-rank-ia" data-tip="Posição #${escapeHtml(proc.infoIA.ordem)} na Triagem IA">#${escapeHtml(proc.infoIA.ordem)}</span>`
           : '';
 
-        let compHtml = '';
-        if (proc.infoIA && proc.infoIA.complexidade) {
-          compHtml = `<span class="badge-comp ${classeComplexidade(proc.infoIA.complexidade)}">${escapeHtml(proc.infoIA.complexidade)}</span>`;
-        } else if (existeIA && !proc.infoIA) {
-          compHtml = `<span class="badge-comp comp-pendente">Sem IA</span>`;
-        }
-
+        const sinalIAHtml = renderSinalIA(proc.infoIA, existeIA);
+        const tipTopicos = `${proc.qtdTotal} ${proc.qtdTotal === 1 ? 'tópico recursal' : 'tópicos recursais'}`;
+        const sinalTopicosHtml = `<span class="sinal-topicos" data-tip="${escapeHtml(tipTopicos)}" aria-label="${escapeHtml(tipTopicos)}">${SVG.layers}<span>${proc.qtdTotal}</span></span>`;
         const prazoBadgeHtml = renderBadgePrazo(proc.prazoInfo, false);
+
+        const tipCheck = proc.concluido ? 'Concluído (clique para desmarcar)' : 'Marcar processo como concluído';
 
         return `
           <li>
-            <button type="button" class="proc-item ${ativo ? 'ativo' : ''} ${vencidoClass}" data-numero="${escapeHtml(proc.numero)}" role="option" aria-selected="${ativo}">
+            <div class="proc-item ${ativo ? 'ativo' : ''} ${vencidoClass} ${concluidoClass}" data-numero="${escapeHtml(proc.numero)}" role="option" tabindex="0" aria-selected="${ativo}">
               <div class="proc-item-linha1">
                 <div class="proc-item-id">
-                  ${rankHtml}
+                  <input
+                    type="checkbox"
+                    class="proc-check"
+                    data-check-numero="${escapeHtml(proc.numero)}"
+                    data-tip="${escapeHtml(tipCheck)}"
+                    aria-label="${escapeHtml(tipCheck)}"
+                    ${proc.concluido ? 'checked' : ''}
+                  />
                   ${proc.classe ? `<span class="badge-classe">${escapeHtml(proc.classe)}</span>` : ''}
                   <span class="proc-item-num">${escapeHtml(proc.numero)}</span>
                 </div>
+
+                <button
+                  type="button"
+                  class="btn-excluir-proc"
+                  data-excluir-numero="${escapeHtml(proc.numero)}"
+                  data-tip="Excluir processo manualmente"
+                  aria-label="Excluir processo ${escapeHtml(proc.numero)}"
+                >${SVG.trash}</button>
               </div>
+
               <div class="proc-item-linha2">
-                <div class="proc-item-badges">
-                  <span class="badge-qtd">${proc.qtdTotal} ${proc.qtdTotal === 1 ? 'tópico' : 'tópicos'}</span>
-                  ${compHtml}
+                <div class="proc-sinais">
+                  ${rankHtml}
+                  ${sinalIAHtml}
+                  ${sinalTopicosHtml}
                 </div>
                 ${prazoBadgeHtml}
               </div>
-            </button>
+            </div>
           </li>
         `;
       })
@@ -1009,7 +1181,10 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     `;
 
     const prazoDetalheHtml = renderBadgePrazo(proc.prazoInfo, true);
-    const headerVencidoClass = proc.prazoInfo.status === 'vencido' ? 'header-vencido' : '';
+    const concluidoBadgeHtml = proc.concluido
+      ? `<span class="badge-concluido-detalhe">${SVG.check}<span>Concluído</span></span>`
+      : '';
+    const headerVencidoClass = proc.prazoInfo.status === 'vencido' && !proc.concluido ? 'header-vencido' : '';
 
     let boxIAHtml = '';
     if (proc.infoIA) {
@@ -1036,7 +1211,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
             const duplicado = q && a && normalizarBusca(q) === normalizarBusca(a);
             const questaoExibir = duplicado ? '' : q;
             const alegacaoExibir = a || (duplicado ? q : '');
-
             const abertoClass = estado.todosTopicosAbertos ? 'aberto' : '';
 
             return `
@@ -1070,6 +1244,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
               ${proc.classe ? `<span class="badge-classe">${escapeHtml(proc.classe)}</span>` : ''}
               <span class="detalhe-numero">${escapeHtml(proc.numero)}</span>
               ${prazoDetalheHtml}
+              ${concluidoBadgeHtml}
             </div>
             <div class="detalhe-acoes">
               <button type="button" class="btn-mini btn-copiar-num" data-numero="${escapeHtml(proc.numero)}">${SVG.copy}<span>Copiar nº</span></button>
@@ -1120,22 +1295,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 8. IMPORTAÇÃO, BACKUP E MODAIS
+  // 10. SINCRONIZAÇÃO INTELIGENTE DE IMPORTAÇÃO E BACKUP
   // =========================================================================
-  function mesclarProcessos(listaAtual, listaNova) {
-    const mapa = new Map(listaAtual.map((p) => [p.numero, p]));
-    listaNova.forEach((p) => {
-      if (!p || !p.numero) return;
-      const antigo = mapa.get(p.numero);
-      mapa.set(p.numero, {
-        ...p,
-        // Preserva o prazo anterior se a nova importação veio da tela individual de minuta
-        prazo: p.prazo || antigo?.prazo || ''
-      });
-    });
-    return Array.from(mapa.values());
-  }
-
   function processarJsonImportado(conteudoTexto) {
     let json;
     try {
@@ -1145,52 +1306,109 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       return;
     }
 
-    const novos = Array.isArray(json) ? json : json.processos;
-    if (!Array.isArray(novos)) {
+    const novosBrutos = Array.isArray(json) ? json : json.processos;
+    if (!Array.isArray(novosBrutos)) {
       mostrarToast('Formato não reconhecido. Use um JSON do Galileu ou um Backup Geral.');
       return;
     }
 
-    const ehBackupCompleto = json?.tipoArquivo === 'backup_completo_galileu' || Boolean(json?.triagemIA?.itens);
-    const mesclar = $('#check-mesclar').checked;
+    const novos = novosBrutos.filter((p) => p && p.numero);
+    const origemStr = String(json?.origem || '').toLowerCase();
+    const ehBackupCompleto =
+      json?.tipoArquivo === 'backup_completo_galileu' ||
+      Boolean(json?.triagemIA?.itens) ||
+      Boolean(json?.concluidos);
+    const ehExtracaoIndividual = origemStr.includes('direcionamento');
+    const sincronizarFila = $('#check-sincronizar-fila').checked;
+
+    const mapaAntigo = new Map(estado.processos.map((p) => [p.numero, p]));
+    let msgFinal = '';
 
     if (ehBackupCompleto) {
-      if (mesclar && estado.processos.length > 0) {
-        estado.processos = mesclarProcessos(estado.processos, novos);
-        estado.triagemIA = {
-          atualizadoEm: json.triagemIA?.atualizadoEm || estado.triagemIA.atualizadoEm,
-          itens: { ...(estado.triagemIA.itens || {}), ...(json.triagemIA?.itens || {}) }
-        };
-      } else {
-        estado.processos = novos.filter((p) => p && p.numero);
-        estado.triagemIA = {
-          atualizadoEm: json.triagemIA?.atualizadoEm || null,
-          itens: json.triagemIA?.itens || {}
-        };
-      }
+      // Restaura Backup Geral completo (processos + Filtro IA + concluídos + ordenação)
+      estado.processos = novos;
+      estado.triagemIA = {
+        atualizadoEm: json.triagemIA?.atualizadoEm || null,
+        itens: json.triagemIA?.itens || {}
+      };
+      estado.concluidos = json.concluidos && typeof json.concluidos === 'object' ? { ...json.concluidos } : {};
       if (json.preferencias?.ordemCampo && (json.preferencias.ordemCampo !== 'ia' || temTriagemIA())) {
         estado.ordemCampo = json.preferencias.ordemCampo;
         estado.ordemDirecao = json.preferencias.ordemDirecao || 'asc';
       }
+      const qtdIA = Object.keys(estado.triagemIA.itens).length;
+      msgFinal = `Backup restaurado! ${novos.length} processo(s)${qtdIA ? ` · ${qtdIA} no Filtro IA` : ''}.`;
+    } else if (ehExtracaoIndividual || !sincronizarFila) {
+      // Mescla sem remover processos antigos (preserva Filtro IA, concluídos e prazos anteriores)
+      const mapa = new Map(mapaAntigo);
+      let adicionados = 0;
+      novos.forEach((p) => {
+        const antigo = mapa.get(p.numero);
+        if (!antigo) adicionados++;
+        mapa.set(p.numero, { ...p, prazo: p.prazo || antigo?.prazo || '' });
+      });
+      estado.processos = Array.from(mapa.values());
+      msgFinal = ehExtracaoIndividual
+        ? `Processo ${novos[0]?.numero || ''} atualizado (fila e Filtro IA preservados)!`
+        : `${novos.length} processo(s) mesclado(s) (${adicionados} novo(s)).`;
     } else {
-      if (mesclar && estado.processos.length > 0) {
-        estado.processos = mesclarProcessos(estado.processos, novos);
-      } else {
-        estado.processos = novos.filter((p) => p && p.numero);
+      // MODO SINCRONIZAÇÃO INTELIGENTE DA FILA (/pendencias):
+      // 1. Sai automaticamente o que não está mais no JSON novo
+      // 2. Entram os novos processos
+      // 3. Mantém intacto o Filtro IA e os Concluídos para os processos que continuam na fila
+      const setNovosNumeros = new Set(novos.map((p) => p.numero));
+      const setNovosCNJ = new Set(novos.map((p) => extrairNumeroCNJ(p.numero)));
+
+      let qtdAdicionados = 0;
+      let qtdRemovidos = 0;
+
+      mapaAntigo.forEach((_v, num) => {
+        if (!setNovosNumeros.has(num)) qtdRemovidos++;
+      });
+
+      estado.processos = novos.map((p) => {
+        const antigo = mapaAntigo.get(p.numero);
+        if (!antigo) qtdAdicionados++;
+        return {
+          ...p,
+          prazo: p.prazo || antigo?.prazo || ''
+        };
+      });
+
+      // Preserva Filtro IA dos que permaneceram (sem sobrescrever) e limpa órfãos que saíram da fila
+      const itensIAPreservados = {};
+      Object.entries(estado.triagemIA.itens || {}).forEach(([chave, val]) => {
+        if (setNovosNumeros.has(chave) || setNovosCNJ.has(extrairNumeroCNJ(chave))) {
+          itensIAPreservados[chave] = val;
+        }
+      });
+      estado.triagemIA.itens = itensIAPreservados;
+
+      // Preserva checkboxes "concluído" apenas dos que permaneceram na fila
+      const concluidosPreservados = {};
+      Object.entries(estado.concluidos || {}).forEach(([num, val]) => {
+        if (val && setNovosNumeros.has(num)) {
+          concluidosPreservados[num] = true;
+        }
+      });
+      estado.concluidos = concluidosPreservados;
+
+      if (estado.ordemCampo === 'ia' && !temTriagemIA()) {
+        estado.ordemCampo = 'prazo';
       }
+
+      const partes = [];
+      if (qtdAdicionados > 0) partes.push(`${qtdAdicionados} novo(s)`);
+      if (qtdRemovidos > 0) partes.push(`${qtdRemovidos} removido(s)`);
+      const resumoMudancas = partes.length ? ` (${partes.join(', ')})` : ' (sem alterações na lista)';
+      msgFinal = `Fila sincronizada: ${novos.length} proc.${resumoMudancas}. Filtro IA preservado!`;
     }
 
     estado.atualizadoEm = json.geradoEm || new Date().toISOString();
     salvarLocal();
     fecharModais();
     renderizar();
-
-    const qtdIA = Object.keys(estado.triagemIA.itens || {}).length;
-    if (ehBackupCompleto) {
-      mostrarToast(`Backup restaurado! ${novos.length} processo(s)${qtdIA ? ` e ${qtdIA} no Filtro IA` : ''}.`);
-    } else {
-      mostrarToast(`${novos.length} processo(s) importado(s) com sucesso!`);
-    }
+    mostrarToast(msgFinal);
   }
 
   function lerArquivo(file) {
@@ -1218,8 +1436,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   function abrirModalAplicarIA() {
     const qtdAtual = Object.keys(estado.triagemIA?.itens || {}).length;
     $('#status-ia-modal').innerHTML = qtdAtual > 0
-      ? `Há <strong>${qtdAtual} processo(s)</strong> atualmente salvos no Filtro IA. Cole uma nova resposta da IA abaixo para atualizar a ordem:`
-      : `Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira — a página extrai automaticamente a ordem, complexidade e justificativa).`;
+      ? `Há <strong>${qtdAtual} processo(s)</strong> classificados no Filtro IA. Cole a nova resposta da IA abaixo para atualizar:`
+      : `Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira).`;
     $('#input-texto-ia').value = '';
     $('#modal-aplicar-ia').classList.remove('hidden');
     setTimeout(() => $('#input-texto-ia').focus(), 40);
@@ -1242,7 +1460,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       {
         numero: '0000079-55.2026.5.23.0081',
         classe: 'ROT',
-        prazo: deslocarDias(-6), // Vencido há 6 dias (testa o pulso vermelho!)
+        prazo: deslocarDias(-6),
         urlDirecionamento: '',
         topicos: [
           {
@@ -1266,7 +1484,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       {
         numero: '0000356-05.2026.5.23.0006',
         classe: 'ROT',
-        prazo: deslocarDias(3), // Vence em 3 dias (entra em Até 7d!)
+        prazo: deslocarDias(3),
         urlDirecionamento: '',
         topicos: [
           {
@@ -1282,7 +1500,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       {
         numero: '0001644-06.2025.5.23.0076',
         classe: 'ROT',
-        prazo: deslocarDias(45), // Prazo tranquilo
+        prazo: deslocarDias(45),
         urlDirecionamento: '',
         topicos: [
           {
@@ -1312,12 +1530,21 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         ]
       }
     ];
+    estado.triagemIA = {
+      atualizadoEm: new Date().toISOString(),
+      itens: {
+        '0000079-55.2026.5.23.0081': { ordem: 1, complexidade: 'Baixa', justificativa: 'Matérias predominantemente de direito (justiça gratuita e percentual de honorários).' },
+        '0000356-05.2026.5.23.0006': { ordem: 2, complexidade: 'Média', justificativa: 'Preliminar de cerceamento de defesa que exige verificação da ata de audiência.' },
+        '0001644-06.2025.5.23.0076': { ordem: 3, complexidade: 'Alta', justificativa: 'Combina preliminar de dialeticidade, laudo pericial de insalubridade e prova oral de jornada.' }
+      }
+    };
+    estado.concluidos = {};
     estado.atualizadoEm = new Date().toISOString();
     estado.processoSelecionado = null;
-    estado.ordemCampo = 'prazo';
+    estado.ordemCampo = 'ia';
     estado.ordemDirecao = 'asc';
     renderizar();
-    mostrarToast('Exemplo carregado com prazos vencido, urgente e regular!');
+    mostrarToast('Exemplo carregado! Passe o mouse sobre as cores, ícones, checkbox e lixeira.');
   }
 
   function alternarOrdenacao(campo) {
@@ -1337,7 +1564,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
   function registrarEventos() {
     const acaoCopiarScript = () =>
-      copiarTexto(obterTextoScriptExtrator(), 'Script Extrator (com Prazos) copiado! Cole no Console (F12) do Galileu.');
+      copiarTexto(obterTextoScriptExtrator(), 'Script Extrator copiado! Cole no Console (F12) do Galileu.');
 
     $('#btn-copiar-rapido').addEventListener('click', acaoCopiarScript);
     $('#btn-empty-copiar').addEventListener('click', acaoCopiarScript);
@@ -1374,14 +1601,14 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       if (e.key === 'Escape') fecharModais();
     });
 
-    // Ordenação (Prazo, Tópicos, Número, Filtro IA)
+    // Ordenação
     $('#btn-sort-prazo').addEventListener('click', () => alternarOrdenacao('prazo'));
     $('#btn-sort-topicos').addEventListener('click', () => alternarOrdenacao('topicos'));
     $('#btn-sort-numero').addEventListener('click', () => alternarOrdenacao('numero'));
     $('#btn-sort-ia').addEventListener('click', () => alternarOrdenacao('ia'));
     $('#btn-add-ia').addEventListener('click', abrirModalAplicarIA);
 
-    // Filtro rápido de prazo (Todos / Vencidos / Até 7d)
+    // Filtro rápido de prazo
     $('#filtro-prazo-bar').addEventListener('click', (e) => {
       const pill = e.target.closest('.prazo-pill');
       if (!pill) return;
@@ -1413,7 +1640,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         (p) => Boolean(itens[p.numero] || itens[extrairNumeroCNJ(p.numero)])
       ).length;
 
-      mostrarToast(`Filtro IA aplicado! ${correspondentes} de ${totalEncontrados} processo(s) classificados na lista.`);
+      mostrarToast(`Filtro IA aplicado! ${correspondentes} de ${totalEncontrados} processo(s) classificados.`);
     });
 
     $('#btn-limpar-ia').addEventListener('click', () => {
@@ -1439,11 +1666,39 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       renderizar();
     });
 
-    // Seleção de processo
+    // Interações na lista lateral (Checkbox Concluído, Lixeira Excluir e Seleção)
+    $('#lista-lateral').addEventListener('change', (e) => {
+      const check = e.target.closest('.proc-check');
+      if (!check) return;
+      alternarConcluido(check.dataset.checkNumero, check.checked);
+    });
+
     $('#lista-lateral').addEventListener('click', (e) => {
-      const btn = e.target.closest('.proc-item');
-      if (!btn) return;
-      estado.processoSelecionado = btn.dataset.numero;
+      if (e.target.closest('.proc-check')) return;
+
+      const btnExcluir = e.target.closest('.btn-excluir-proc');
+      if (btnExcluir) {
+        e.stopPropagation();
+        excluirProcessoManual(btnExcluir.dataset.excluirNumero);
+        return;
+      }
+
+      const card = e.target.closest('.proc-item');
+      if (!card) return;
+      estado.processoSelecionado = card.dataset.numero;
+      estado.filtroNatureza = 'todas';
+      estado.todosTopicosAbertos = true;
+      renderizar();
+      $('#painel-detalhe').scrollTop = 0;
+    });
+
+    $('#lista-lateral').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('.proc-check, .btn-excluir-proc')) return;
+      const card = e.target.closest('.proc-item');
+      if (!card) return;
+      e.preventDefault();
+      estado.processoSelecionado = card.dataset.numero;
       estado.filtroNatureza = 'todas';
       estado.todosTopicosAbertos = true;
       renderizar();
@@ -1544,14 +1799,16 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
     // Limpar tudo
     $('#btn-limpar-dados').addEventListener('click', () => {
-      if (!confirm('Deseja apagar todos os processos, prazos e o Filtro IA salvos neste navegador?')) return;
+      if (!confirm('Deseja apagar todos os processos, prazos, concluídos e Filtro IA salvos neste navegador?')) return;
       estado.processos = [];
       estado.atualizadoEm = null;
       estado.triagemIA = { atualizadoEm: null, itens: {} };
+      estado.concluidos = {};
       estado.processoSelecionado = null;
       estado.filtroPrazo = 'todos';
       estado.ordemCampo = 'prazo';
       estado.ordemDirecao = 'asc';
+      ultimoExcluido = null;
       localStorage.removeItem(STORAGE_KEY);
       fecharModais();
       renderizar();
@@ -1560,6 +1817,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // Inicialização
+  inicializarTooltips();
   carregarLocal();
   registrarEventos();
   renderizar();
