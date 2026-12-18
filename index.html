@@ -8,91 +8,129 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <div>
-          <h1>Tópicos Recursais</h1>
-          <p class="subtitle" id="status-atualizacao">Nenhum dado carregado ainda</p>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button type="button" class="btn-icon-outline hidden" id="btn-toggle-sidebar" title="Recolher ou expandir lista de processos" aria-label="Recolher ou expandir lista de processos" aria-expanded="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <div>
+            <h1>Tópicos Recursais</h1>
+            <p class="subtitle" id="status-atualizacao">Nenhum dado carregado ainda</p>
+          </div>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button type="button" class="btn btn-secondary" id="btn-copiar-rapido" title="Copiar o script extrator para rodar no Galileu">
-          📋 Copiar Script
+        <button type="button" class="btn btn-secondary" id="btn-copiar-rapido" title="Copiar script extrator para rodar no Console do Galileu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span>Copiar Script</span>
         </button>
+
+        <button type="button" class="btn btn-secondary hidden" id="btn-abrir-ia" title="Gerar prompt e JSON otimizado para triagem de complexidade em IA externa">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+            <path d="M5 19l.8 2.2L8 22l-2.2.8L5 25l-.8-2.2L2 22l2.2-.8L5 19z" transform="translate(0 -3)"></path>
+          </svg>
+          <span>Triagem IA</span>
+        </button>
+
         <button type="button" class="btn btn-primary" id="btn-abrir-modal">
-          ↻ Atualizar JSON
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Atualizar JSON</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="container main-content">
-    <!-- Barra de filtros e busca (visível quando há dados) -->
-    <section class="toolbar hidden" id="toolbar" aria-label="Filtros e busca">
-      <div class="search-wrap">
-        <input
-          type="search"
-          id="campo-busca"
-          placeholder="Buscar por nº do processo, tópico ou alegação (ex: insalubridade, dialeticidade)..."
-          autocomplete="off"
-        />
-      </div>
+  <!-- Estado vazio (primeiro acesso) -->
+  <section class="empty-state" id="empty-state">
+    <div class="empty-card">
+      <h2>Seu painel minimalista do Galileu</h2>
+      <p>Visualize seus processos em dois painéis — <strong>lista ordenável à esquerda</strong> e <strong>tópicos recursais à direita</strong> — tudo salvo localmente no seu navegador.</p>
 
-      <div class="toolbar-controls">
-        <div class="pills" role="group" aria-label="Filtrar por natureza">
-          <button type="button" class="pill active" data-natureza="todas">Todas</button>
-          <button type="button" class="pill" data-natureza="Preliminar">Preliminar</button>
-          <button type="button" class="pill" data-natureza="Prejudicial">Prejudicial</button>
-          <button type="button" class="pill" data-natureza="Mérito">Mérito</button>
+      <ol class="steps">
+        <li><strong>Copie o script extrator</strong> clicando no botão abaixo.</li>
+        <li>No <strong>Galileu</strong> (em <code>/pendencias</code> ou dentro de uma minuta), aperte <code>F12</code> &rarr; aba <strong>Console</strong>, cole o script e aperte <strong>Enter</strong>.</li>
+        <li><strong>Arraste o arquivo <code>.json</code></strong> gerado para cá.</li>
+      </ol>
+
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary" id="btn-empty-copiar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span>Copiar Script Extrator</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-empty-importar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <span>Carregar JSON</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="btn-carregar-exemplo">Ver exemplo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workspace em 2 Painéis -->
+  <main class="workspace hidden" id="workspace">
+    <!-- Painel Esquerdo: Lista de Processos + Ordenação -->
+    <aside class="painel-processos" id="painel-processos" aria-label="Lista de processos">
+      <div class="painel-processos-topo">
+        <div class="search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="campo-busca"
+            placeholder="Buscar processo, tema ou alegação..."
+            autocomplete="off"
+          />
         </div>
 
-        <label class="toggle-alegacao">
-          <input type="checkbox" id="toggle-alegacao" checked />
-          <span>Exibir alegação detalhada</span>
-        </label>
-      </div>
+        <div class="sort-bar" role="group" aria-label="Ordenar processos">
+          <button type="button" class="btn-sort active" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
+            <span class="sort-label">Qtd. Tópicos</span>
+            <span class="sort-arrow" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="btn-sort" id="btn-sort-numero" data-campo="numero" title="Ordenar por número do processo">
+            <span class="sort-label">Nº Processo</span>
+            <span class="sort-arrow" aria-hidden="true"></span>
+          </button>
+        </div>
 
-      <div class="resumo-contagem" id="resumo-contagem"></div>
-    </section>
-
-    <!-- Estado vazio (primeiro acesso) -->
-    <section class="empty-state" id="empty-state">
-      <div class="empty-card">
-        <h2>Seu painel minimalista do Galileu</h2>
-        <p>Visualize apenas o essencial de cada processo — <strong>número, tópicos recursais e resumo da alegação</strong> — com busca instantânea e 100% salvo localmente no seu navegador.</p>
-
-        <ol class="steps">
-          <li>
-            <strong>Copie o script extrator</strong> clicando no botão abaixo.
-          </li>
-          <li>
-            No <strong>Galileu</strong> (em <code>/pendencias</code> ou dentro de uma minuta aberta), aperte <code>F12</code> &rarr; aba <strong>Console</strong>, cole o script e dê <strong>Enter</strong>. Um arquivo <code>.json</code> será baixado.
-          </li>
-          <li>
-            <strong>Arraste o arquivo <code>.json</code></strong> para cá para atualizar sua tela.
-          </li>
-        </ol>
-
-        <div class="empty-actions">
-          <button type="button" class="btn btn-primary" id="btn-empty-copiar">📋 Copiar Script Extrator</button>
-          <button type="button" class="btn btn-secondary" id="btn-empty-importar">📂 Carregar arquivo JSON</button>
-          <button type="button" class="btn btn-ghost" id="btn-carregar-exemplo">Ver exemplo</button>
+        <div class="painel-meta-bar">
+          <span id="contagem-lateral">0 processos</span>
+          <span id="sort-legenda" class="sort-legenda">Menos tópicos primeiro</span>
         </div>
       </div>
-    </section>
 
-    <!-- Lista de processos -->
-    <section class="lista-processos" id="lista-processos" aria-live="polite"></section>
+      <ul class="lista-lateral" id="lista-lateral" role="listbox" aria-label="Processos extraídos"></ul>
+    </aside>
+
+    <!-- Painel Direito: Tópicos Recursais do Processo Selecionado -->
+    <section class="painel-detalhe" id="painel-detalhe" aria-live="polite"></section>
   </main>
 
-  <!-- Modal de Atualização / Upload JSON -->
+  <!-- Modal: Atualizar JSON -->
   <div class="modal-backdrop hidden" id="modal-atualizar" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
     <div class="modal">
       <div class="modal-header">
         <h2 id="modal-titulo">Atualizar dados do Galileu</h2>
-        <button type="button" class="btn-icon" id="btn-fechar-modal" aria-label="Fechar">✕</button>
+        <button type="button" class="btn-icon" id="btn-fechar-modal" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
 
       <div class="modal-body">
@@ -101,11 +139,12 @@
             <span class="step-num">1</span>
             <div>
               <h3>Extrair no Galileu</h3>
-              <p>Copie o script e execute no Console (<code>F12</code>) na página de Pendências ou de uma Minuta.</p>
+              <p>Copie o script e execute no Console (<code>F12</code>) em Pendências ou dentro de uma Minuta.</p>
             </div>
           </div>
           <button type="button" class="btn btn-secondary btn-full" id="btn-modal-copiar">
-            📋 Copiar Script Extrator para a Área de Transferência
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span>Copiar Script Extrator</span>
           </button>
         </div>
 
@@ -113,28 +152,75 @@
           <div class="step-head">
             <span class="step-num">2</span>
             <div>
-              <h3>Importar o arquivo JSON gerado</h3>
-              <p>Seus dados ficam salvos apenas neste navegador (nada é enviado para a internet).</p>
+              <h3>Importar arquivo JSON</h3>
+              <p>Os dados ficam salvos apenas neste navegador (nada é enviado para servidores externos).</p>
             </div>
           </div>
 
           <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Arraste o arquivo JSON aqui ou clique para selecionar">
             <input type="file" id="input-arquivo" accept=".json,application/json" hidden />
-            <span class="dropzone-icon" aria-hidden="true">⬆</span>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="dropzone-icon" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
             <strong>Arraste o arquivo <code>.json</code> aqui</strong>
-            <span>ou clique para escolher no computador</span>
+            <span>ou clique para selecionar no computador</span>
           </div>
 
           <label class="modo-mesclar">
             <input type="checkbox" id="check-mesclar" checked />
-            <span><strong>Mesclar com processos já salvos</strong> (desmarque para substituir a lista inteira)</span>
+            <span><strong>Mesclar com processos já salvos</strong> (desmarque para substituir tudo)</span>
           </label>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost btn-danger-text" id="btn-limpar-dados">Limpar dados salvos</button>
-        <button type="button" class="btn btn-ghost" id="btn-exportar-backup">⬇ Exportar backup</button>
+        <button type="button" class="btn btn-ghost btn-danger-text" id="btn-limpar-dados">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+          <span>Limpar dados</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="btn-exportar-backup">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>Exportar backup</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Triagem Inteligente (Prompt + JSON Otimizado para IA Externa) -->
+  <div class="modal-backdrop hidden" id="modal-ia" role="dialog" aria-modal="true" aria-labelledby="modal-ia-titulo">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-ia-titulo">Triagem de Complexidade (IA Externa)</h2>
+        <button type="button" class="btn-icon" id="btn-fechar-ia" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="ia-intro" id="ia-resumo-dados"></p>
+
+        <div class="ia-field">
+          <label for="ia-prompt-texto">Prompt especializado (Direito do Trabalho · 2º Grau) — editável se desejar:</label>
+          <textarea id="ia-prompt-texto" rows="9"></textarea>
+        </div>
+
+        <p class="ia-aviso">
+          <strong>Atenção LGPD:</strong> O arquivo gerado remove IDs e links internos, mantendo apenas número do processo, títulos e resumos dos tópicos. Evite enviar processos em segredo de justiça para modelos públicos.
+        </p>
+
+        <div class="ia-actions">
+          <button type="button" class="btn btn-primary" id="btn-ia-copiar-tudo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span>Copiar Prompt + Dados Otimizados</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="btn-ia-baixar-json">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Baixar JSON Otimizado (IA)</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
