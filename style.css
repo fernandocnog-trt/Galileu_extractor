@@ -20,6 +20,8 @@
   --slate-text: #334155;
   --green-bg: #dcfce7;
   --green-text: #166534;
+  --green-dot: #16a34a;
+  --yellow-dot: #eab308;
   --red-bg: #fee2e2;
   --red-text: #991b1b;
   --red-border: #fca5a5;
@@ -54,27 +56,15 @@ body {
 
 /* Animação de pulso para prazos vencidos / vence hoje */
 @keyframes pulso-vermelho {
-  0% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
-  }
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
 }
 
 @keyframes pulso-ambar {
-  0% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(217, 119, 6, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
-  }
+  0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6); }
+  70% { box-shadow: 0 0 0 7px rgba(217, 119, 6, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
 }
 
 .pulso-dot {
@@ -110,6 +100,24 @@ body {
   .pulso-mini {
     animation: none;
   }
+}
+
+/* Tooltip flutuante instantâneo */
+.floating-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 5px 9px;
+  border-radius: 7px;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.25);
+  max-width: 260px;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
 }
 
 /* Topbar */
@@ -332,7 +340,7 @@ body {
    ========================================================================= */
 .workspace {
   display: grid;
-  grid-template-columns: 372px 1fr;
+  grid-template-columns: 380px 1fr;
   height: calc(100vh - var(--topbar-h));
   overflow: hidden;
   transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -360,12 +368,12 @@ body {
 }
 
 .painel-processos-topo {
-  padding: 13px 14px;
+  padding: 14px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-soft);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
 .search-wrap {
@@ -451,7 +459,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Grupo Filtro IA + botão "+" */
 .sort-ia-group {
   display: flex;
   align-items: stretch;
@@ -467,7 +474,7 @@ body {
 .badge-ia-count {
   font-size: 0.66rem;
   font-weight: 700;
-  padding: 0px 5px;
+  padding: 0 5px;
   border-radius: 99px;
   background: var(--accent);
   color: #fff;
@@ -499,7 +506,7 @@ body {
 .filtro-prazo-bar {
   display: grid;
   grid-template-columns: auto 1fr 1fr;
-  gap: 5px;
+  gap: 6px;
 }
 
 .prazo-pill {
@@ -566,6 +573,7 @@ body {
   justify-content: space-between;
   font-size: 0.73rem;
   color: var(--text-subtle);
+  padding-top: 2px;
 }
 
 .sort-legenda {
@@ -573,31 +581,33 @@ body {
   color: var(--accent);
 }
 
-/* Lista Lateral */
+/* =========================================================================
+   LISTA LATERAL MINIMALISTA (CHECKBOX + SINAIS SVG + LIXEIRA)
+   ========================================================================= */
 .lista-lateral {
   list-style: none;
   margin: 0;
-  padding: 8px;
+  padding: 10px;
   overflow-y: auto;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .proc-item {
   width: 100%;
-  text-align: left;
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 3px solid transparent;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+  outline: none;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, opacity 0.15s;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 9px;
 }
 
 .proc-item.item-vencido:not(.ativo) {
@@ -608,7 +618,10 @@ body {
 .proc-item:hover {
   background: var(--surface-soft);
   border-color: var(--border-strong);
-  transform: translateX(2px);
+}
+
+.proc-item:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .proc-item.ativo {
@@ -622,32 +635,74 @@ body {
   border-left-color: var(--red-strong);
 }
 
+.proc-item.item-concluido {
+  opacity: 0.68;
+  background: var(--surface-soft);
+}
+
+.proc-item.item-concluido.ativo {
+  opacity: 0.92;
+  background: var(--accent-soft);
+}
+
+.proc-item.item-concluido .proc-item-num {
+  text-decoration: line-through;
+  color: var(--text-subtle);
+}
+
+/* Linha 1: Checkbox + Classe + Número + Lixeira */
 .proc-item-linha1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .proc-item-id {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
 }
 
-.badge-rank-ia {
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #111827;
-  color: #fff;
+/* Checkbox elegante */
+.proc-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
+  margin: 0;
+  border: 1.7px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition: all 0.15s;
+}
+
+.proc-check:hover {
+  border-color: var(--accent);
+}
+
+.proc-check:checked {
+  background: var(--green-dot);
+  border-color: var(--green-dot);
+}
+
+.proc-check:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg) translate(-0.5px, -1px);
 }
 
 .badge-classe {
-  font-size: 0.67rem;
+  font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 2px 6px;
@@ -672,36 +727,108 @@ body {
   white-space: nowrap;
 }
 
+/* Botão Lixeira discreto */
+.btn-excluir-proc {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--text-subtle);
+  opacity: 0.45;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+
+.proc-item:hover .btn-excluir-proc,
+.btn-excluir-proc:focus-visible {
+  opacity: 0.9;
+}
+
+.btn-excluir-proc:hover {
+  opacity: 1;
+  color: var(--danger);
+  background: #fee2e2;
+}
+
+/* Linha 2: Sinais Minimalistas (Rank + Dot Cor IA + SVG Tópicos) & Prazo */
 .proc-item-linha2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 0.73rem;
-  color: var(--text-subtle);
-  flex-wrap: wrap;
+  gap: 10px;
+  padding-left: 24px; /* Alinha perfeitamente com o início da classe/número */
 }
 
-.proc-item-badges {
+.proc-sinais {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.badge-qtd {
+.badge-rank-ia {
+  font-size: 0.69rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #111827;
+  color: #fff;
+  line-height: 1.4;
+}
+
+/* Indicador minimalista de complexidade IA (apenas cor + tooltip) */
+.sinal-ia {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  transition: transform 0.15s;
+}
+
+.sinal-ia:hover {
+  transform: scale(1.15);
+}
+
+.sinal-ia-baixa {
+  background: rgba(22, 163, 74, 0.14);
+  color: var(--green-dot);
+}
+
+.sinal-ia-media {
+  background: rgba(234, 179, 8, 0.18);
+  color: #ca8a04;
+}
+
+.sinal-ia-alta {
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--red-strong);
+}
+
+.sinal-ia-pendente {
+  background: var(--slate-bg);
+  color: #9ca3af;
+}
+
+/* Indicador minimalista de quantidade de tópicos (SVG + número + tooltip) */
+.sinal-topicos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
   font-weight: 700;
+  color: var(--slate-text);
   padding: 2px 7px;
   border-radius: 99px;
   background: var(--slate-bg);
-  color: var(--slate-text);
-  font-size: 0.71rem;
 }
 
-.proc-item.ativo .badge-qtd {
-  background: #fff;
+.proc-item.ativo .sinal-topicos {
+  background: #ffffff;
   color: var(--accent);
 }
 
@@ -740,11 +867,11 @@ body {
   font-weight: 600;
 }
 
-/* Badges de Complexidade IA */
+/* Badges de Complexidade IA (Painel Direito) */
 .badge-comp {
-  font-size: 0.69rem;
+  font-size: 0.71rem;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 99px;
 }
 
@@ -763,10 +890,16 @@ body {
   color: var(--red-text);
 }
 
-.comp-pendente {
-  background: var(--slate-bg);
-  color: var(--text-subtle);
-  font-weight: 600;
+.badge-concluido-detalhe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--green-text);
 }
 
 /* =========================================================================
@@ -1184,11 +1317,16 @@ body {
 
 .modo-mesclar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   font-size: 0.82rem;
   color: var(--text-muted);
   cursor: pointer;
+  line-height: 1.4;
+}
+
+.modo-mesclar input {
+  margin-top: 3px;
 }
 
 .modal-footer {
@@ -1262,7 +1400,7 @@ body {
   align-items: center;
 }
 
-/* Toast */
+/* Toast (suporta botão Desfazer) */
 .toast {
   position: fixed;
   bottom: 20px;
@@ -1275,6 +1413,24 @@ body {
   font-size: 0.85rem;
   font-weight: 500;
   box-shadow: var(--shadow-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-toast-undo {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-toast-undo:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* Responsivo */
