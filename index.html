@@ -43,7 +43,7 @@
           <span>Triagem IA</span>
         </button>
 
-        <button type="button" class="btn btn-secondary hidden" id="btn-backup-rapido" title="Baixar Backup Geral (Processos + Prazos + Tópicos + Filtro IA)">
+        <button type="button" class="btn btn-secondary hidden" id="btn-backup-rapido" title="Baixar Backup Geral (Processos + Prazos + Tópicos + Filtro IA + Concluídos)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
             <polyline points="17 21 17 13 7 13 7 21"></polyline>
@@ -68,10 +68,10 @@
   <section class="empty-state" id="empty-state">
     <div class="empty-card">
       <h2>Seu painel minimalista do Galileu</h2>
-      <p>Visualize seus processos em dois painéis com <strong>alertas de prazo</strong>, priorize com o <strong>Filtro IA</strong> e leve seus dados para qualquer computador com o <strong>Backup Geral</strong>.</p>
+      <p>Visualize seus processos em dois painéis com <strong>alertas de prazo</strong>, controle de <strong>concluídos</strong>, priorização pelo <strong>Filtro IA</strong> e <strong>Backup Geral</strong>.</p>
 
       <ol class="steps">
-        <li><strong>Copie o script extrator</strong> clicando no botão abaixo.</li>
+        <li><strong>Copie o script extrator</strong> clicando no botão abaixo (ou use a extensão do Firefox).</li>
         <li>No <strong>Galileu</strong> (em <code>/pendencias</code> ou dentro de uma minuta), aperte <code>F12</code> &rarr; aba <strong>Console</strong>, cole o script e aperte <strong>Enter</strong>.</li>
         <li><strong>Arraste o arquivo <code>.json</code></strong> gerado (ou um <strong>Backup Geral</strong> salvo antes) para cá.</li>
       </ol>
@@ -92,7 +92,7 @@
 
   <!-- Workspace em 2 Painéis -->
   <main class="workspace hidden" id="workspace">
-    <!-- Painel Esquerdo: Lista de Processos + Ordenação + Filtro de Prazo -->
+    <!-- Painel Esquerdo: Lista de Processos -->
     <aside class="painel-processos" id="painel-processos" aria-label="Lista de processos">
       <div class="painel-processos-topo">
         <div class="search-wrap">
@@ -108,7 +108,7 @@
           />
         </div>
 
-        <!-- Grade 2x2 de Ordenação: Prazo, Qtd. Tópicos, Nº Processo e Filtro IA -->
+        <!-- Grade 2x2 de Ordenação -->
         <div class="sort-controls" role="group" aria-label="Ordenar processos">
           <div class="sort-bar">
             <button type="button" class="btn-sort" id="btn-sort-prazo" data-campo="prazo" title="Ordenar por data de vencimento do prazo">
@@ -173,14 +173,14 @@
 
         <div class="painel-meta-bar">
           <span id="contagem-lateral">0 processos</span>
-          <span id="sort-legenda" class="sort-legenda">Menos tópicos primeiro</span>
+          <span id="sort-legenda" class="sort-legenda">Prazos mais urgentes</span>
         </div>
       </div>
 
       <ul class="lista-lateral" id="lista-lateral" role="listbox" aria-label="Processos extraídos"></ul>
     </aside>
 
-    <!-- Painel Direito: Tópicos Recursais do Processo Selecionado -->
+    <!-- Painel Direito: Tópicos Recursais -->
     <section class="painel-detalhe" id="painel-detalhe" aria-live="polite"></section>
   </main>
 
@@ -214,7 +214,7 @@
             <span class="step-num">2</span>
             <div>
               <h3>Importar JSON do Galileu ou Backup Geral</h3>
-              <p>Se você importar um <strong>Backup Geral</strong>, os processos, prazos e o <strong>Filtro IA</strong> são restaurados juntos.</p>
+              <p>Ao sincronizar sua fila de Pendências, o que saiu do Galileu é removido, os novos entram e seu <strong>Filtro IA</strong> e <strong>concluídos</strong> são preservados.</p>
             </div>
           </div>
 
@@ -230,8 +230,8 @@
           </div>
 
           <label class="modo-mesclar">
-            <input type="checkbox" id="check-mesclar" checked />
-            <span><strong>Mesclar com processos já salvos</strong> (mantém seu Filtro IA e prazos existentes)</span>
+            <input type="checkbox" id="check-sincronizar-fila" checked />
+            <span><strong>Sincronizar fila automaticamente</strong> (remove processos que saíram do Galileu, traz apenas os novos e preserva Filtro IA e concluídos)</span>
           </label>
         </div>
       </div>
@@ -249,7 +249,7 @@
     </div>
   </div>
 
-  <!-- Modal: Triagem Inteligente (Enviar para IA Externa) -->
+  <!-- Modal: Triagem Inteligente -->
   <div class="modal-backdrop hidden" id="modal-ia" role="dialog" aria-modal="true" aria-labelledby="modal-ia-titulo">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -302,7 +302,7 @@
 
       <div class="modal-body">
         <p class="ia-intro" id="status-ia-modal">
-          Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira — a página extrai automaticamente a ordem, a complexidade e a justificativa).
+          Cole abaixo o <strong>bloco JSON</strong> gerado no final da resposta da IA (ou a resposta inteira).
         </p>
 
         <div class="ia-field">
@@ -328,7 +328,10 @@
     </div>
   </div>
 
-  <!-- Toast de feedback -->
+  <!-- Tooltip flutuante instantâneo (sem cortes nas bordas dos painéis) -->
+  <div class="floating-tooltip hidden" id="floating-tooltip" role="tooltip"></div>
+
+  <!-- Toast de feedback (suporta botão Desfazer) -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
