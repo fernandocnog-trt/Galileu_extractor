@@ -21,7 +21,6 @@
   --green-bg: #dcfce7;
   --green-text: #166534;
   --green-dot: #16a34a;
-  --yellow-dot: #eab308;
   --red-bg: #fee2e2;
   --red-text: #991b1b;
   --red-border: #fca5a5;
@@ -111,12 +110,13 @@ body {
   color: #ffffff;
   font-size: 0.74rem;
   font-weight: 500;
-  line-height: 1.35;
-  padding: 5px 9px;
+  line-height: 1.4;
+  padding: 6px 10px;
   border-radius: 7px;
   box-shadow: 0 6px 18px rgba(17, 24, 39, 0.25);
-  max-width: 260px;
-  white-space: nowrap;
+  max-width: 320px;
+  white-space: normal;
+  text-align: center;
   transform: translate(-50%, 0);
 }
 
@@ -340,7 +340,7 @@ body {
    ========================================================================= */
 .workspace {
   display: grid;
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: 392px 1fr;
   height: calc(100vh - var(--topbar-h));
   overflow: hidden;
   transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -373,7 +373,7 @@ body {
   background: var(--surface-soft);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .search-wrap {
@@ -405,11 +405,137 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Controles de Ordenação 2x2 */
+/* Controles de Ordenação: Inteligente + Grade 2x2 */
 .sort-controls {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.sort-smart-group {
+  display: flex;
+  align-items: stretch;
+}
+
+.btn-sort-smart {
+  flex: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding: 8px 10px;
+}
+
+.btn-sort-smart.active {
+  background: linear-gradient(135deg, #5b2166 0%, #43174d 100%);
+  border-color: #5b2166;
+  color: #ffffff;
+}
+
+.btn-sort-smart.active:hover {
+  color: #ffffff;
+}
+
+.badge-smart-modo {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(91, 33, 102, 0.1);
+  color: var(--accent);
+}
+
+.btn-sort-smart.active .badge-smart-modo {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.btn-smart-ritmo {
+  padding: 0 10px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-left: none;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-smart-ritmo:hover,
+.btn-smart-ritmo.aberto {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Painel inline de ajuste do ritmo diário */
+.ritmo-popover {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ritmo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ritmo-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ritmo-input-wrap input {
+  width: 56px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text);
+}
+
+.ritmo-input-wrap input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.ritmo-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.ritmo-chip {
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ritmo-chip:hover,
+.ritmo-chip.ativo {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .sort-bar {
@@ -440,7 +566,7 @@ body {
   color: var(--accent);
 }
 
-.btn-sort.active {
+.btn-sort.active:not(.btn-sort-smart) {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -582,7 +708,7 @@ body {
 }
 
 /* =========================================================================
-   LISTA LATERAL MINIMALISTA (CHECKBOX + SINAIS SVG + LIXEIRA)
+   LISTA LATERAL MINIMALISTA
    ========================================================================= */
 .lista-lateral {
   list-style: none;
@@ -604,7 +730,7 @@ body {
   padding: 11px 12px;
   cursor: pointer;
   outline: none;
-  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, opacity 0.15s;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -613,6 +739,10 @@ body {
 .proc-item.item-vencido:not(.ativo) {
   border-left-color: var(--red-strong);
   background: #fffafa;
+}
+
+.proc-item.item-risco:not(.ativo):not(.item-vencido) {
+  border-left-color: #d97706;
 }
 
 .proc-item:hover {
@@ -636,7 +766,7 @@ body {
 }
 
 .proc-item.item-concluido {
-  opacity: 0.68;
+  opacity: 0.66;
   background: var(--surface-soft);
 }
 
@@ -645,12 +775,12 @@ body {
   background: var(--accent-soft);
 }
 
-.proc-item.item-concluido .proc-item-num {
+.proc-item.item-concluido .proc-item-num-btn {
   text-decoration: line-through;
   color: var(--text-subtle);
 }
 
-/* Linha 1: Checkbox + Classe + Número + Lixeira */
+/* Linha 1 */
 .proc-item-linha1 {
   display: flex;
   align-items: center;
@@ -666,7 +796,6 @@ body {
   flex: 1;
 }
 
-/* Checkbox elegante */
 .proc-check {
   appearance: none;
   -webkit-appearance: none;
@@ -717,17 +846,38 @@ body {
   color: #fff;
 }
 
-.proc-item-num {
+/* Número do processo clicável para copiar */
+.proc-item-num-btn {
+  background: transparent;
+  border: none;
+  padding: 1px 4px;
+  margin: -1px -4px;
+  border-radius: 5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--text);
+  cursor: copy;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
+  transition: color 0.15s, background 0.15s;
 }
 
-/* Botão Lixeira discreto */
+.proc-item-num-btn:hover {
+  color: var(--accent);
+  background: rgba(91, 33, 102, 0.08);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.proc-item-num-btn.copiado {
+  color: var(--green-text) !important;
+  background: var(--green-bg) !important;
+  text-decoration: none !important;
+}
+
 .btn-excluir-proc {
   background: transparent;
   border: none;
@@ -754,23 +904,24 @@ body {
   background: #fee2e2;
 }
 
-/* Linha 2: Sinais Minimalistas (Rank + Dot Cor IA + SVG Tópicos) & Prazo */
+/* Linha 2 */
 .proc-item-linha2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-left: 24px; /* Alinha perfeitamente com o início da classe/número */
+  gap: 8px;
+  padding-left: 24px;
 }
 
 .proc-sinais {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .badge-rank-ia {
-  font-size: 0.69rem;
+  font-size: 0.68rem;
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 5px;
@@ -779,7 +930,6 @@ body {
   line-height: 1.4;
 }
 
-/* Indicador minimalista de complexidade IA (apenas cor + tooltip) */
 .sinal-ia {
   display: inline-flex;
   align-items: center;
@@ -814,17 +964,31 @@ body {
   color: #9ca3af;
 }
 
-/* Indicador minimalista de quantidade de tópicos (SVG + número + tooltip) */
-.sinal-topicos {
+.sinal-topicos,
+.sinal-esforco {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--slate-text);
   padding: 2px 7px;
   border-radius: 99px;
   background: var(--slate-bg);
+}
+
+.sinal-esforco {
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  padding: 2px 4px;
+}
+
+.sinal-esforco.esforco-critico {
+  color: #b45309;
+  background: var(--amber-bg);
+  padding: 2px 7px;
+  font-weight: 700;
 }
 
 .proc-item.ativo .sinal-topicos {
@@ -867,7 +1031,7 @@ body {
   font-weight: 600;
 }
 
-/* Badges de Complexidade IA (Painel Direito) */
+/* Badges Painel Direito */
 .badge-comp {
   font-size: 0.71rem;
   font-weight: 700;
@@ -902,8 +1066,25 @@ body {
   color: var(--green-text);
 }
 
+.detalhe-smart-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.detalhe-smart-strip strong {
+  color: var(--text);
+}
+
 /* =========================================================================
-   PAINEL DIREITO: DETALHES E TÓPICOS RECURSAIS
+   PAINEL DIREITO
    ========================================================================= */
 .painel-detalhe {
   overflow-y: auto;
@@ -937,7 +1118,7 @@ body {
   margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 12px;
 }
 
 .detalhe-header.header-vencido {
@@ -1400,7 +1581,7 @@ body {
   align-items: center;
 }
 
-/* Toast (suporta botão Desfazer) */
+/* Toast */
 .toast {
   position: fixed;
   bottom: 20px;
@@ -1449,7 +1630,7 @@ body {
   .painel-processos {
     border-right: none;
     border-bottom: 1px solid var(--border);
-    max-height: 50vh;
+    max-height: 52vh;
   }
   .painel-detalhe {
     padding: 18px 14px 48px;
