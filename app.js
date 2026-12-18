@@ -22,7 +22,7 @@
 
       // Barra flutuante de progresso no Galileu
       const ui = document.createElement('div');
-      ui.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:999999;background:#4a154b;color:#fff;padding:12px 16px;border-radius:10px;font-family:sans-serif;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.3);max-width:340px;';
+      ui.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:999999;background:#4a154b;color:#fff;padding:12px 16px;border-radius:10px;font-family:sans-serif;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.3);max-width:380px;line-height:1.4;';
       ui.textContent = '⏳ Iniciando extração do Galileu...';
       document.body.appendChild(ui);
 
@@ -31,7 +31,7 @@
         ui.textContent = msg;
       }
 
-      // Fallback: extrai tópicos caso venham no JSON embutido em <script>
+      // Extrai tópicos do JSON embutido em <script> (usado quando o HTML vem via fetch sem rodar JS)
       function extrairTopicosDeJsonEmbutido(doc) {
         const scripts = Array.from(doc.querySelectorAll('script:not([src])'));
         const encontrados = [];
@@ -41,6 +41,26 @@
           try {
             const data = JSON.parse(txt);
             const visitados = new Set();
+            const lerTexto = (v) => {
+              if (!v) return '';
+              if (typeof v === 'string') return limpar(v);
+              if (typeof v === 'object') {
+                return limpar(v.texto || v.resumo || v.alegacao || v.conteudo || v.descricao || '');
+              }
+              return '';
+            };
+            const lerOrigem = (no) => {
+              const direto = limpar(no.origem || no.peca || no.ref || no.referencia || '');
+              if (direto) return direto;
+              const autorObj = no.autor || no.lados?.autor;
+              if (autorObj && typeof autorObj === 'object') {
+                const peca = limpar(autorObj.peca || autorObj.rotulo || autorObj.origem || '');
+                const pg = autorObj.pagina || autorObj.pg || '';
+                if (peca) return pg ? `${peca} · p. ${pg}` : peca;
+              }
+              return '';
+            };
+
             const buscar = (no) => {
               if (!no || typeof no !== 'object' || visitados.has(no)) return;
               visitados.add(no);
@@ -49,21 +69,26 @@
                 return;
               }
               const titulo = typeof no.titulo === 'string' ? limpar(no.titulo) : '';
-              const temCaraDeTopico = titulo && (no.resumo || no.questao || no.natureza || no.autor || no.alegacao || no.lados);
-              if (temCaraDeTopico && !['RELATÓRIO', 'DISPOSITIVO'].includes(titulo.toUpperCase())) {
-                const alegacaoBruta =
-                  (typeof no.alegacao === 'string' && no.alegacao) ||
-                  (typeof no.autor === 'string' && no.autor) ||
-                  (no.autor && (no.autor.texto || no.autor.resumo)) ||
-                  (no.lados && no.lados.autor && (no.lados.autor.texto || no.lados.autor.resumo)) ||
+              const pareceTopico =
+                titulo &&
+                !no.orgao &&
+                (no.resumo || no.questao || no.sintese || no.natureza || no.autor || no.alegacao || no.lados);
+
+              if (pareceTopico && !['RELATÓRIO', 'DISPOSITIVO'].includes(titulo.toUpperCase())) {
+                const alegacao =
+                  lerTexto(no.alegacao) ||
+                  lerTexto(no.autor) ||
+                  lerTexto(no.lados?.autor) ||
+                  lerTexto(no.discussao?.autor) ||
                   '';
+
                 encontrados.push({
                   ordem: String(no.ordem || no.num || encontrados.length + 1),
-                  natureza: limpar(no.natureza || 'Mérito'),
+                  natureza: limpar(no.natureza || no.nat || 'Mérito'),
                   titulo,
-                  questao: limpar(no.resumo || no.questao || no.sintese || ''),
-                  alegacao: limpar(alegacaoBruta),
-                  origem: limpar(no.origem || no.peca || '')
+                  questao: limpar(no.resumo || no.questao || no.sintese || no.pergunta || ''),
+                  alegacao,
+                  origem: lerOrigem(no)
                 });
                 return;
               }
@@ -75,7 +100,7 @@
         return encontrados;
       }
 
-      // Extrai número do processo e tópicos de um documento HTML da tela de direcionamento
+      // Extrai número do processo e tópicos da tela de direcionamento
       function extrairDeDirecionamento(doc, urlPagina, meta = {}) {
         const numeroDom = doc.querySelector('#copiar-numero')?.getAttribute('data-copiar');
         const numeroRegex = (doc.body?.textContent || '').match(/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/)?.[0];
@@ -121,6 +146,30 @@
         };
       }
 
+      // Monta o mesmo payload que o clique em "span.gerar-minuta" usa no Galileu
+      function montarPayloadSeguro(spanEl) {
+        if (typeof window.montar_payload === 'function') {
+          const p = window.montar_payload(spanEl) || {};
+          if (window.jQuery) {
+            p.atividade = window.jQuery('#dados-uteis').data('atividade') || p.atividade || '';
+          }
+          return p;
+        }
+        const tr = spanEl.closest('tr');
+        const dadosUteis = document.querySelector('#dados-uteis')?.dataset || {};
+        const payload = {
+          _csrf_token: document.querySelector('#csrf-token, input[name="_csrf_token"]')?.value || '',
+          id_processo_pje: spanEl.dataset.idProcesso || '',
+          ...dadosUteis
+        };
+        if (tr) {
+          tr.querySelectorAll('[data-name]').forEach((el) => {
+            payload[el.dataset.name] = limpar(el.textContent);
+          });
+        }
+        return payload;
+      }
+
       function baixarJson(payload, sufixo = '') {
         const hoje = new Date().toISOString().slice(0, 10);
         const nome = `galileu-topicos-${hoje}${sufixo}.json`;
@@ -156,80 +205,108 @@
         return;
       }
 
-      // Tenta ler dados internos do DataTables (caso haja IDs extras não exibidos no HTML)
-      let dtRows = [];
-      try {
-        if (window.jQuery && jQuery('table').length && jQuery.fn.DataTable) {
-          dtRows = jQuery('table').DataTable().rows().data().toArray() || [];
-        }
-      } catch {}
-
       const linhas = Array.from(document.querySelectorAll('table tbody tr'));
-      const candidatos = linhas.map((tr) => {
-        const numero = limpar(tr.querySelector('[data-name="nr_processo"]')?.textContent);
-        const classe = limpar(tr.querySelector('[data-name="classe"]')?.textContent);
-        const idPje = tr.querySelector('.gerar-minuta')?.dataset?.idProcesso || '';
-        let idGalileu = tr.querySelector('[data-id-processo-galileu]')?.dataset?.idProcessoGalileu || '';
+      const prontosParaDirecionar = [];
+      let totalGravadasOuOutras = 0;
 
-        if (!idGalileu && dtRows.length) {
-          const match = dtRows.find((r) => {
-            const s = JSON.stringify(r);
-            return (numero && s.includes(numero)) || (idPje && s.includes(String(idPje)));
+      for (const tr of linhas) {
+        const btnMinuta = tr.querySelector('span.gerar-minuta');
+        if (!btnMinuta) continue;
+        const tituloIcone = (btnMinuta.getAttribute('data-bs-title') || btnMinuta.getAttribute('aria-label') || '').toLowerCase();
+        const ehDirecionamento =
+          Boolean(btnMinuta.querySelector('.bi-signpost-split')) ||
+          tituloIcone.includes('direcionamento');
+
+        if (ehDirecionamento) {
+          prontosParaDirecionar.push({
+            btnMinuta,
+            numero: limpar(tr.querySelector('[data-name="nr_processo"]')?.textContent),
+            classe: limpar(tr.querySelector('[data-name="classe"]')?.textContent)
           });
-          if (match && typeof match === 'object') {
-            idGalileu = String(
-              match.id_processo_galileu ||
-              match.id_galileu ||
-              (match.id_processo && String(match.id_processo) !== String(idPje) ? match.id_processo : '') ||
-              ''
-            );
-          }
+        } else {
+          totalGravadasOuOutras++;
         }
-        return { numero, classe, idPje, idProcessoGalileu: idGalileu };
-      }).filter((p) => p.numero);
+      }
 
-      const comId = candidatos.filter((p) => p.idProcessoGalileu);
-
-      if (comId.length === 0) {
-        statusUI('⚠️ Nenhum ID de direcionamento visível nesta tabela. Abra uma minuta e rode o script lá!', '#92400e');
-        setTimeout(() => ui.remove(), 8000);
+      if (prontosParaDirecionar.length === 0) {
+        statusUI(
+          `⚠️ Nenhum processo "aguardando direcionamento" (ícone de placa) encontrado nesta lista. (${totalGravadasOuOutras} minutas já gravadas ou sem análise).`,
+          '#92400e'
+        );
+        setTimeout(() => ui.remove(), 9000);
         return;
       }
 
       const parser = new DOMParser();
       const extraidos = [];
 
-      for (let i = 0; i < comId.length; i++) {
-        const p = comId[i];
-        statusUI(`⏳ Lendo tópicos (${i + 1}/${comId.length}): ${p.numero}`);
+      for (let i = 0; i < prontosParaDirecionar.length; i++) {
+        const item = prontosParaDirecionar[i];
+        statusUI(`⏳ Buscando tópicos (${i + 1}/${prontosParaDirecionar.length}): ${item.numero}`);
+
         try {
-          const url = `${location.origin}/minuta/direcionamento/${p.idProcessoGalileu}`;
-          const res = await fetch(url, { credentials: 'include' });
-          if (res.ok) {
-            const html = await res.text();
+          // 1. Consulta o ID de direcionamento do jeito oficial do Galileu (sem gerar IA nova)
+          const payloadReq = montarPayloadSeguro(item.btnMinuta);
+          const resInit = await fetch('/minuta/iniciar', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(payloadReq).toString()
+          });
+
+          if (!resInit.ok) continue;
+          const resp = await resInit.json();
+
+          if (resp.status === 'assumir') continue; // Processo em uso por outro servidor
+
+          let urlDirec = '';
+          let idGalileu = '';
+          if (resp.status === 'redirect' && resp.url && resp.url.includes('direcionamento')) {
+            urlDirec = new URL(resp.url, location.origin).href;
+            idGalileu = (resp.url.match(/direcionamento\/(\d+)/) || [])[1] || '';
+          } else if (resp.id_processo) {
+            idGalileu = String(resp.id_processo);
+            urlDirec = `${location.origin}/minuta/direcionamento/${idGalileu}`;
+          }
+
+          if (!urlDirec) continue;
+
+          // 2. Baixa a tela de direcionamento e extrai somente os tópicos e resumos
+          const resPage = await fetch(urlDirec, { credentials: 'include' });
+          if (resPage.ok) {
+            const html = await resPage.text();
             const doc = parser.parseFromString(html, 'text/html');
-            const dados = extrairDeDirecionamento(doc, url, p);
+            const dados = extrairDeDirecionamento(doc, urlDirec, {
+              numero: item.numero,
+              classe: item.classe,
+              idProcessoGalileu: idGalileu
+            });
             if (dados.topicos.length > 0) {
               extraidos.push(dados);
             }
           }
         } catch (err) {
-          console.warn('Falha ao ler processo', p.numero, err);
+          console.warn('Falha ao extrair processo', item.numero, err);
         }
-        await sleep(250); // Pausa gentil para não sobrecarregar o servidor do TRT
+
+        await sleep(300);
       }
 
-      const payload = {
+      const payloadFinal = {
         versao: 1,
         geradoEm: new Date().toISOString(),
         origem: 'pendencias',
         processos: extraidos
       };
 
-      const nome = baixarJson(payload);
-      const semId = candidatos.length - comId.length;
-      const avisoExtra = semId > 0 ? ` (${semId} sem ID direto na tabela — abra-os se quiser complementar)` : '';
-      statusUI(`✅ Pronto! ${extraidos.length} processo(s) baixados em ${nome}${avisoExtra}`, '#166534');
+      const nome = baixarJson(payloadFinal);
+      statusUI(
+        `✅ Pronto! ${extraidos.length} de ${prontosParaDirecionar.length} processo(s) com tópicos salvos em ${nome}. (${totalGravadasOuOutras} minutas gravadas ignoradas)`,
+        '#166534'
+      );
       setTimeout(() => ui.remove(), 9000);
     })();
   }
@@ -595,7 +672,7 @@
       renderizar();
     });
 
-    // Copiar número do processo (delegação de evento)
+    // Copiar número do processo
     $('#lista-processos').addEventListener('click', (e) => {
       const btn = e.target.closest('.btn-copiar-num');
       if (btn) {
