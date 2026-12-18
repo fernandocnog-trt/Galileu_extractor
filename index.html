@@ -68,7 +68,7 @@
   <section class="empty-state" id="empty-state">
     <div class="empty-card">
       <h2>Seu painel minimalista do Galileu</h2>
-      <p>Visualize seus processos em dois painéis com <strong>alertas de prazo</strong>, controle de <strong>concluídos</strong>, priorização pelo <strong>Filtro IA</strong> e <strong>Backup Geral</strong>.</p>
+      <p>Organize seus processos com a <strong>Ordem Inteligente</strong> (prazo + esforço diário + IA), alertas de vencimento, controle de <strong>concluídos</strong> e <strong>Backup Geral</strong>.</p>
 
       <ol class="steps">
         <li><strong>Copie o script extrator</strong> clicando no botão abaixo (ou use a extensão do Firefox).</li>
@@ -108,8 +108,43 @@
           />
         </div>
 
-        <!-- Grade 2x2 de Ordenação -->
+        <!-- Ordenação: Destaque Híbrido Inteligente + Grade 2x2 -->
         <div class="sort-controls" role="group" aria-label="Ordenar processos">
+          <!-- Botão Principal: Ordem Inteligente + Ritmo Diário -->
+          <div class="sort-smart-group">
+            <button type="button" class="btn-sort btn-sort-smart active" id="btn-sort-inteligente" data-campo="inteligente" title="Combina Prazo + Esforço (tópicos/dia) e incorpora o Filtro IA quando disponível">
+              <span class="sort-label-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                <span>Ordem Inteligente</span>
+                <span class="badge-smart-modo" id="badge-smart-modo">Prazo + Tóp.</span>
+              </span>
+              <span class="sort-arrow" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="btn-smart-ritmo" id="btn-ritmo-diario" data-tip="Ajustar sua média diária de tópicos (padrão: 8/dia)" aria-label="Ajustar média diária de tópicos" aria-expanded="false">
+              <span id="label-ritmo-diario">8/d</span>
+            </button>
+          </div>
+
+          <!-- Painel discreto para ajustar ritmo diário em tempo real -->
+          <div class="ritmo-popover hidden" id="ritmo-popover">
+            <div class="ritmo-row">
+              <label for="input-ritmo-diario">Média diária:</label>
+              <div class="ritmo-input-wrap">
+                <input type="number" id="input-ritmo-diario" min="1" max="50" step="1" value="8" />
+                <span>tópicos/dia</span>
+              </div>
+            </div>
+            <div class="ritmo-presets">
+              <button type="button" class="ritmo-chip" data-ritmo="5">5/d</button>
+              <button type="button" class="ritmo-chip" data-ritmo="8">8/d</button>
+              <button type="button" class="ritmo-chip" data-ritmo="10">10/d</button>
+              <button type="button" class="ritmo-chip" data-ritmo="12">12/d</button>
+            </div>
+          </div>
+
+          <!-- Grade 2x2 de filtros específicos -->
           <div class="sort-bar">
             <button type="button" class="btn-sort" id="btn-sort-prazo" data-campo="prazo" title="Ordenar por data de vencimento do prazo">
               <span class="sort-label-icon">
@@ -124,7 +159,7 @@
               <span class="sort-arrow" aria-hidden="true"></span>
             </button>
 
-            <button type="button" class="btn-sort active" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
+            <button type="button" class="btn-sort" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
               <span class="sort-label">Qtd. Tópicos</span>
               <span class="sort-arrow" aria-hidden="true"></span>
             </button>
@@ -173,7 +208,7 @@
 
         <div class="painel-meta-bar">
           <span id="contagem-lateral">0 processos</span>
-          <span id="sort-legenda" class="sort-legenda">Prazos mais urgentes</span>
+          <span id="sort-legenda" class="sort-legenda">Fila otimizada (8/dia)</span>
         </div>
       </div>
 
@@ -322,16 +357,16 @@
         </button>
         <button type="button" class="btn btn-primary" id="btn-confirmar-ia">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Salvar e Ordenar pelo Filtro IA</span>
+          <span>Salvar e Aplicar na Fila</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Tooltip flutuante instantâneo (sem cortes nas bordas dos painéis) -->
+  <!-- Tooltip flutuante instantâneo -->
   <div class="floating-tooltip hidden" id="floating-tooltip" role="tooltip"></div>
 
-  <!-- Toast de feedback (suporta botão Desfazer) -->
+  <!-- Toast de feedback -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
