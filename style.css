@@ -12,6 +12,8 @@
   --accent-soft: #f5edf7;
   --amber-bg: #fef3c7;
   --amber-text: #92400e;
+  --orange-bg: #ffedd5;
+  --orange-text: #9a3412;
   --indigo-bg: #e0e7ff;
   --indigo-text: #3730a3;
   --slate-bg: #f1f5f9;
@@ -20,6 +22,8 @@
   --green-text: #166534;
   --red-bg: #fee2e2;
   --red-text: #991b1b;
+  --red-border: #fca5a5;
+  --red-strong: #dc2626;
   --danger: #b91c1c;
   --topbar-h: 62px;
   --radius: 12px;
@@ -46,6 +50,66 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+/* Animação de pulso para prazos vencidos / vence hoje */
+@keyframes pulso-vermelho {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+@keyframes pulso-ambar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(217, 119, 6, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+
+.pulso-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pulso-dot-vermelho {
+  background: var(--red-strong);
+  animation: pulso-vermelho 1.7s infinite;
+}
+
+.pulso-dot-ambar {
+  background: #d97706;
+  animation: pulso-ambar 1.9s infinite;
+}
+
+.pulso-mini {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--red-strong);
+  display: inline-block;
+  animation: pulso-vermelho 1.7s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-dot-vermelho,
+  .pulso-dot-ambar,
+  .pulso-mini {
+    animation: none;
+  }
 }
 
 /* Topbar */
@@ -268,7 +332,7 @@ body {
    ========================================================================= */
 .workspace {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 372px 1fr;
   height: calc(100vh - var(--topbar-h));
   overflow: hidden;
   transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -296,7 +360,7 @@ body {
 }
 
 .painel-processos-topo {
-  padding: 14px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-soft);
   display: flex;
@@ -320,7 +384,7 @@ body {
 .search-wrap input {
   width: 100%;
   padding: 9px 12px 9px 34px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   background: var(--surface);
@@ -333,7 +397,7 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Controles de Ordenação + Filtro IA */
+/* Controles de Ordenação 2x2 */
 .sort-controls {
   display: flex;
   flex-direction: column;
@@ -350,16 +414,17 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 7px 10px;
+  gap: 5px;
+  padding: 7px 9px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
+  min-width: 0;
 }
 
 .btn-sort:hover {
@@ -373,16 +438,24 @@ body {
   color: var(--accent);
 }
 
+.sort-label-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .sort-arrow {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 /* Grupo Filtro IA + botão "+" */
 .sort-ia-group {
   display: flex;
   align-items: stretch;
-  gap: 0;
+  min-width: 0;
 }
 
 .btn-sort-ia {
@@ -391,23 +464,18 @@ body {
   border-bottom-right-radius: 0;
 }
 
-.sort-ia-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .badge-ia-count {
-  font-size: 0.69rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 0px 5px;
   border-radius: 99px;
   background: var(--accent);
   color: #fff;
 }
 
 .btn-sort-ia-add {
-  width: 36px;
+  width: 30px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -427,11 +495,76 @@ body {
   color: #fff;
 }
 
+/* Filtro rápido de Prazo */
+.filtro-prazo-bar {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 5px;
+}
+
+.prazo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.prazo-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.prazo-pill.active {
+  background: #111827;
+  border-color: #111827;
+  color: #fff;
+}
+
+.prazo-pill-vencido.tem-alerta:not(.active) {
+  border-color: var(--red-border);
+  background: #fff5f5;
+  color: var(--red-text);
+}
+
+.prazo-pill-vencido.active {
+  background: var(--red-strong);
+  border-color: var(--red-strong);
+  color: #fff;
+}
+
+.prazo-pill-urgente.active {
+  background: #c2410c;
+  border-color: #c2410c;
+  color: #fff;
+}
+
+.prazo-pill-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: rgba(17, 24, 39, 0.08);
+}
+
+.prazo-pill.active .prazo-pill-num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 .painel-meta-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: var(--text-subtle);
 }
 
@@ -467,6 +600,11 @@ body {
   gap: 6px;
 }
 
+.proc-item.item-vencido:not(.ativo) {
+  border-left-color: var(--red-strong);
+  background: #fffafa;
+}
+
 .proc-item:hover {
   background: var(--surface-soft);
   border-color: var(--border-strong);
@@ -478,6 +616,10 @@ body {
   border-color: rgba(91, 33, 102, 0.25);
   border-left-color: var(--accent);
   box-shadow: var(--shadow-sm);
+}
+
+.proc-item.ativo.item-vencido {
+  border-left-color: var(--red-strong);
 }
 
 .proc-item-linha1 {
@@ -495,7 +637,7 @@ body {
 }
 
 .badge-rank-ia {
-  font-size: 0.69rem;
+  font-size: 0.68rem;
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 5px;
@@ -505,7 +647,7 @@ body {
 }
 
 .badge-classe {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   padding: 2px 6px;
@@ -522,7 +664,7 @@ body {
 
 .proc-item-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text);
   overflow: hidden;
@@ -535,7 +677,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: var(--text-subtle);
   flex-wrap: wrap;
 }
@@ -551,11 +693,11 @@ body {
   display: inline-flex;
   align-items: center;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 99px;
   background: var(--slate-bg);
   color: var(--slate-text);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
 }
 
 .proc-item.ativo .badge-qtd {
@@ -563,6 +705,42 @@ body {
   color: var(--accent);
 }
 
+/* Badges de Prazo */
+.badge-prazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.badge-prazo-vencido {
+  background: var(--red-bg);
+  color: var(--red-text);
+  border: 1px solid var(--red-border);
+}
+
+.badge-prazo-hoje {
+  background: var(--orange-bg);
+  color: var(--orange-text);
+  border: 1px solid #fdba74;
+}
+
+.badge-prazo-urgente {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.badge-prazo-ok {
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+/* Badges de Complexidade IA */
 .badge-comp {
   font-size: 0.69rem;
   font-weight: 700;
@@ -589,12 +767,6 @@ body {
   background: var(--slate-bg);
   color: var(--text-subtle);
   font-weight: 600;
-}
-
-.mini-breakdown {
-  font-size: 0.71rem;
-  color: var(--text-subtle);
-  white-space: nowrap;
 }
 
 /* =========================================================================
@@ -633,6 +805,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 13px;
+}
+
+.detalhe-header.header-vencido {
+  border-top: 3px solid var(--red-strong);
 }
 
 .detalhe-header-top {
@@ -1117,7 +1293,7 @@ body {
   .painel-processos {
     border-right: none;
     border-bottom: 1px solid var(--border);
-    max-height: 48vh;
+    max-height: 50vh;
   }
   .painel-detalhe {
     padding: 18px 14px 48px;

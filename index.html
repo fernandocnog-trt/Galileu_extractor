@@ -43,7 +43,7 @@
           <span>Triagem IA</span>
         </button>
 
-        <button type="button" class="btn btn-secondary hidden" id="btn-backup-rapido" title="Baixar Backup Geral (Processos + Tópicos + Filtro IA) para usar em outro computador">
+        <button type="button" class="btn btn-secondary hidden" id="btn-backup-rapido" title="Baixar Backup Geral (Processos + Prazos + Tópicos + Filtro IA)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
             <polyline points="17 21 17 13 7 13 7 21"></polyline>
@@ -64,11 +64,11 @@
     </div>
   </header>
 
-  <!-- Estado vazio (primeiro acesso) -->
+  <!-- Estado vazio -->
   <section class="empty-state" id="empty-state">
     <div class="empty-card">
       <h2>Seu painel minimalista do Galileu</h2>
-      <p>Visualize seus processos em dois painéis, priorize com o <strong>Filtro IA</strong> e leve seus dados para qualquer computador com o <strong>Backup Geral</strong>.</p>
+      <p>Visualize seus processos em dois painéis com <strong>alertas de prazo</strong>, priorize com o <strong>Filtro IA</strong> e leve seus dados para qualquer computador com o <strong>Backup Geral</strong>.</p>
 
       <ol class="steps">
         <li><strong>Copie o script extrator</strong> clicando no botão abaixo.</li>
@@ -92,7 +92,7 @@
 
   <!-- Workspace em 2 Painéis -->
   <main class="workspace hidden" id="workspace">
-    <!-- Painel Esquerdo: Lista de Processos + Ordenação -->
+    <!-- Painel Esquerdo: Lista de Processos + Ordenação + Filtro de Prazo -->
     <aside class="painel-processos" id="painel-processos" aria-label="Lista de processos">
       <div class="painel-processos-topo">
         <div class="search-wrap">
@@ -103,41 +103,72 @@
           <input
             type="search"
             id="campo-busca"
-            placeholder="Buscar processo, tema ou alegação..."
+            placeholder="Buscar processo, prazo, tema ou alegação..."
             autocomplete="off"
           />
         </div>
 
+        <!-- Grade 2x2 de Ordenação: Prazo, Qtd. Tópicos, Nº Processo e Filtro IA -->
         <div class="sort-controls" role="group" aria-label="Ordenar processos">
           <div class="sort-bar">
+            <button type="button" class="btn-sort" id="btn-sort-prazo" data-campo="prazo" title="Ordenar por data de vencimento do prazo">
+              <span class="sort-label-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Prazo</span>
+              </span>
+              <span class="sort-arrow" aria-hidden="true"></span>
+            </button>
+
             <button type="button" class="btn-sort active" id="btn-sort-topicos" data-campo="topicos" title="Ordenar por quantidade de tópicos">
               <span class="sort-label">Qtd. Tópicos</span>
               <span class="sort-arrow" aria-hidden="true"></span>
             </button>
+          </div>
+
+          <div class="sort-bar">
             <button type="button" class="btn-sort" id="btn-sort-numero" data-campo="numero" title="Ordenar por número do processo">
               <span class="sort-label">Nº Processo</span>
               <span class="sort-arrow" aria-hidden="true"></span>
             </button>
-          </div>
 
-          <div class="sort-ia-group">
-            <button type="button" class="btn-sort btn-sort-ia" id="btn-sort-ia" data-campo="ia" title="Ordenar pela classificação da Triagem IA">
-              <span class="sort-ia-label">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+            <div class="sort-ia-group">
+              <button type="button" class="btn-sort btn-sort-ia" id="btn-sort-ia" data-campo="ia" title="Ordenar pela classificação da Triagem IA">
+                <span class="sort-label-icon">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                  </svg>
+                  <span>Filtro IA</span>
+                  <span class="badge-ia-count hidden" id="badge-ia-count"></span>
+                </span>
+                <span class="sort-arrow" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="btn-sort-ia-add" id="btn-add-ia" title="Colar ou atualizar lista ordenada pela IA" aria-label="Colar ou atualizar lista do Filtro IA">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                <span>Filtro IA</span>
-                <span class="badge-ia-count hidden" id="badge-ia-count"></span>
-              </span>
-              <span class="sort-arrow" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="btn-sort-ia-add" id="btn-add-ia" title="Colar ou atualizar lista ordenada pela IA" aria-label="Colar ou atualizar lista do Filtro IA">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-            </button>
+              </button>
+            </div>
           </div>
+        </div>
+
+        <!-- Filtro Rápido de Urgência de Prazo -->
+        <div class="filtro-prazo-bar" id="filtro-prazo-bar" role="group" aria-label="Filtrar por situação do prazo">
+          <button type="button" class="prazo-pill active" data-prazo="todos">Todos</button>
+          <button type="button" class="prazo-pill prazo-pill-vencido" data-prazo="vencidos">
+            <span class="pulso-mini hidden" id="pulso-filtro-vencidos" aria-hidden="true"></span>
+            <span>Vencidos</span>
+            <span class="prazo-pill-num" id="count-prazo-vencidos">0</span>
+          </button>
+          <button type="button" class="prazo-pill prazo-pill-urgente" data-prazo="proximos">
+            <span>Até 7d</span>
+            <span class="prazo-pill-num" id="count-prazo-proximos">0</span>
+          </button>
         </div>
 
         <div class="painel-meta-bar">
@@ -169,7 +200,7 @@
             <span class="step-num">1</span>
             <div>
               <h3>Extrair no Galileu</h3>
-              <p>Copie o script e execute no Console (<code>F12</code>) em Pendências ou dentro de uma Minuta.</p>
+              <p>Copie o script e execute no Console (<code>F12</code>) em Pendências (coleta tópicos + prazo) ou dentro de uma Minuta.</p>
             </div>
           </div>
           <button type="button" class="btn btn-secondary btn-full" id="btn-modal-copiar">
@@ -183,7 +214,7 @@
             <span class="step-num">2</span>
             <div>
               <h3>Importar JSON do Galileu ou Backup Geral</h3>
-              <p>Se você importar um <strong>Backup Geral</strong>, os processos e o <strong>Filtro IA</strong> são restaurados juntos.</p>
+              <p>Se você importar um <strong>Backup Geral</strong>, os processos, prazos e o <strong>Filtro IA</strong> são restaurados juntos.</p>
             </div>
           </div>
 
@@ -200,7 +231,7 @@
 
           <label class="modo-mesclar">
             <input type="checkbox" id="check-mesclar" checked />
-            <span><strong>Mesclar com processos já salvos</strong> (mantém seu Filtro IA atual ao importar novos processos)</span>
+            <span><strong>Mesclar com processos já salvos</strong> (mantém seu Filtro IA e prazos existentes)</span>
           </label>
         </div>
       </div>
@@ -232,12 +263,12 @@
         <p class="ia-intro" id="ia-resumo-dados"></p>
 
         <div class="ia-field">
-          <label for="ia-prompt-texto">Prompt trabalhista (já pede o bloco final para colar no Filtro IA) — editável:</label>
+          <label for="ia-prompt-texto">Prompt trabalhista (já envia prazos e pede o bloco JSON final para o Filtro IA) — editável:</label>
           <textarea id="ia-prompt-texto" rows="10"></textarea>
         </div>
 
         <p class="ia-aviso">
-          <strong>Atenção LGPD:</strong> O texto otimizado remove IDs e links internos, mantendo apenas número do processo, títulos e resumos dos tópicos. Evite enviar processos em segredo de justiça para modelos públicos.
+          <strong>Atenção LGPD:</strong> O texto otimizado remove IDs e links internos, mantendo apenas número do processo, prazo, títulos e resumos dos tópicos. Evite enviar processos em segredo de justiça para modelos públicos.
         </p>
 
         <div class="ia-actions">
