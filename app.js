@@ -48,6 +48,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     sparkle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path></svg>`,
     calendar: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
     layers: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>`,
+    clock: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+    bolt: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
     trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`,
     dotSolid: `<svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="5"></circle></svg>`,
     dotHollow: `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="4"></circle></svg>`,
@@ -62,18 +64,18 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       atualizadoEm: null,
       itens: {}
     },
-    concluidos: {},        // { [numero]: true }
+    concluidos: {},
     processoSelecionado: null,
     filtroTexto: '',
     filtroNatureza: 'todas',
-    filtroPrazo: 'todos',  // 'todos' | 'vencidos' | 'proximos'
-    ordemCampo: 'prazo',   // 'prazo' | 'topicos' | 'numero' | 'ia'
-    ordemDirecao: 'asc',   // 'asc' | 'desc'
+    filtroPrazo: 'todos',      // 'todos' | 'vencidos' | 'proximos'
+    ordemCampo: 'inteligente', // 'inteligente' | 'prazo' | 'topicos' | 'numero' | 'ia'
+    ordemDirecao: 'asc',       // 'asc' | 'desc'
+    ritmoDiario: 8,            // Média de tópicos por dia
     sidebarRecolhida: false,
     todosTopicosAbertos: true
   };
 
-  // Guarda o último item excluído manualmente para o botão "Desfazer"
   let ultimoExcluido = null;
 
   // =========================================================================
@@ -411,7 +413,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 2. TOOLTIP FLUTUANTE INSTANTÂNEO (ZERO CLIPPING)
+  // 2. TOOLTIP FLUTUANTE INSTANTÂNEO
   // =========================================================================
   const $ = (sel) => document.querySelector(sel);
 
@@ -469,7 +471,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 3. INTELIGÊNCIA DE PRAZO
+  // 3. INTELIGÊNCIA DE PRAZO + ALGORITMO HÍBRIDO DE PRIORIZAÇÃO
   // =========================================================================
   function parseDataBR(str) {
     const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -548,6 +550,88 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       status: 'ok',
       rotuloCurto: prazoStr,
       rotuloDetalhe: `Prazo ${prazoStr} · Vence em ${diffDias} dias`
+    };
+  }
+
+  // Motor de Priorização Híbrida (Ritmo Diário + Prazo + Complexidade IA quando disponível)
+  function calcularAnaliseInteligente(proc, ritmoDiario) {
+    const ritmo = Math.max(1, Number(ritmoDiario) || 8);
+    const qtd = Math.max(1, proc.qtdTotal || 1);
+
+    let pesoIA = 1.0;
+    let usaIA = false;
+    let bonusOrdemIA = 0;
+
+    if (proc.infoIA) {
+      usaIA = true;
+      const comp = normalizarBusca(proc.infoIA.complexidade);
+      if (comp === 'baixa') pesoIA = 0.75;
+      else if (comp === 'media') pesoIA = 1.0;
+      else if (comp === 'alta') pesoIA = 1.35;
+      bonusOrdemIA = (Number(proc.infoIA.ordem) || 50) * 0.06;
+    }
+
+    const diasEstimados = (qtd * pesoIA) / ritmo;
+    const diasArred = Math.round(diasEstimados * 2) / 2;
+    const diasFormatado = diasEstimados < 0.45
+      ? '<0,5d'
+      : `~${diasArred.toFixed(1).replace('.0', '').replace('.', ',')}d`;
+
+    const prazo = proc.prazoInfo;
+    const folga = prazo.valido ? (prazo.diffDias - diasEstimados) : Infinity;
+
+    let faixa = 4;
+    let scoreInterno = 0;
+    let motivo = '';
+    let critico = false;
+
+    if (proc.concluido) {
+      faixa = 5;
+      scoreInterno = diasEstimados;
+      motivo = 'Marcado como concluído (enviado ao final da fila)';
+    } else if (prazo.valido && prazo.diffDias < 0) {
+      // Faixa 1: Vencidos — mais atrasados primeiro, equilibrando rapidez para desafogar
+      faixa = 1;
+      critico = true;
+      scoreInterno = (prazo.diffDias * 1.5) + (diasEstimados * 2.0) + bonusOrdemIA;
+      motivo = `Vencido há ${Math.abs(prazo.diffDias)}d · prioridade imediata`;
+    } else if (prazo.valido && folga <= 2) {
+      // Faixa 2: Risco iminente de estourar o prazo pelo volume de trabalho
+      faixa = 2;
+      critico = true;
+      scoreInterno = (folga * 10) + diasEstimados + bonusOrdemIA;
+      motivo = folga <= 0
+        ? `Prazo apertado (${prazo.diffDias}d) para o esforço estimado (${diasFormatado}) — comece já`
+        : `Margem curta de ~${folga.toFixed(1).replace('.', ',')}d para o vencimento — risco de atraso`;
+    } else if (prazo.valido && folga <= 7) {
+      // Faixa 3: Atenção na semana
+      faixa = 3;
+      scoreInterno = (folga * 1.1) + (diasEstimados * 1.4) + bonusOrdemIA;
+      motivo = `Vence em ${prazo.diffDias}d com folga de ~${folga.toFixed(1).replace('.', ',')}d`;
+    } else {
+      // Faixa 4: Prazo confortável — maximiza vazão priorizando ganhos rápidos + simplicidade IA
+      faixa = 4;
+      const desempatePrazo = prazo.valido ? Math.min(prazo.diffDias, 120) * 0.02 : 3;
+      scoreInterno = (diasEstimados * 3.0) + (bonusOrdemIA * 4.0) + desempatePrazo;
+      motivo = prazo.valido
+        ? `Prazo folgado (${prazo.diffDias}d) · ganho rápido (${diasFormatado})`
+        : `Sem prazo informado · ordenado por esforço estimado (${diasFormatado})`;
+    }
+
+    const scoreTotal = faixa * 10000 + scoreInterno;
+    const tagIA = usaIA && proc.infoIA.complexidade ? ` · peso IA ${proc.infoIA.complexidade}` : '';
+    const tooltip = `Estimativa: ${diasFormatado} (${proc.qtdTotal} tóp. no ritmo de ${ritmo}/dia${tagIA}). ${motivo}.`;
+
+    return {
+      diasEstimados,
+      diasFormatado,
+      folga,
+      faixa,
+      critico,
+      scoreTotal,
+      usaIA,
+      motivo,
+      tooltip
     };
   }
 
@@ -679,14 +763,15 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        versao: 4,
+        versao: 5,
         atualizadoEm: estado.atualizadoEm,
         processos: estado.processos,
         triagemIA: estado.triagemIA,
         concluidos: estado.concluidos,
         preferencias: {
           ordemCampo: estado.ordemCampo,
-          ordemDirecao: estado.ordemDirecao
+          ordemDirecao: estado.ordemDirecao,
+          ritmoDiario: estado.ritmoDiario
         }
       })
     );
@@ -711,15 +796,17 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         estado.concluidos = dados.concluidos;
       }
       if (dados.preferencias) {
-        if (['prazo', 'topicos', 'numero', 'ia'].includes(dados.preferencias.ordemCampo)) {
+        if (['inteligente', 'prazo', 'topicos', 'numero', 'ia'].includes(dados.preferencias.ordemCampo)) {
           estado.ordemCampo = dados.preferencias.ordemCampo;
         }
         if (['asc', 'desc'].includes(dados.preferencias.ordemDirecao)) {
           estado.ordemDirecao = dados.preferencias.ordemDirecao;
         }
+        const r = Number(dados.preferencias.ritmoDiario);
+        if (r >= 1 && r <= 50) estado.ritmoDiario = Math.round(r);
       }
       if (estado.ordemCampo === 'ia' && !temTriagemIA()) {
-        estado.ordemCampo = 'prazo';
+        estado.ordemCampo = 'inteligente';
       }
     } catch {}
   }
@@ -730,7 +817,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       return;
     }
     const backup = {
-      versao: 4,
+      versao: 5,
       tipoArquivo: 'backup_completo_galileu',
       exportadoEm: new Date().toISOString(),
       geradoEm: estado.atualizadoEm || new Date().toISOString(),
@@ -739,7 +826,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       concluidos: estado.concluidos,
       preferencias: {
         ordemCampo: estado.ordemCampo,
-        ordemDirecao: estado.ordemDirecao
+        ordemDirecao: estado.ordemDirecao,
+        ritmoDiario: estado.ritmoDiario
       }
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -768,7 +856,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   }
 
   // =========================================================================
-  // 5. AÇÕES NO PROCESSO: CONCLUÍDO E EXCLUSÃO MANUAL COM DESFAZER
+  // 5. CONCLUÍDO E EXCLUSÃO MANUAL COM DESFAZER
   // =========================================================================
   function alternarConcluido(numero, marcado) {
     if (marcado) {
@@ -895,7 +983,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       const prazoInfo = avaliarPrazo(proc.prazo);
       const concluido = Boolean(estado.concluidos[proc.numero]);
 
-      return {
+      const base = {
         ...proc,
         topicosNorm,
         qtdTotal: topicosNorm.length,
@@ -903,6 +991,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         prazoInfo,
         concluido
       };
+      base.smartInfo = calcularAnaliseInteligente(base, estado.ritmoDiario);
+      return base;
     });
   }
 
@@ -943,6 +1033,14 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
     const dir = estado.ordemDirecao === 'asc' ? 1 : -1;
     lista.sort((a, b) => {
+      if (estado.ordemCampo === 'inteligente') {
+        // Concluídos sempre ao final no modo Inteligente
+        if (a.concluido !== b.concluido) return a.concluido ? 1 : -1;
+        if (a.smartInfo.scoreTotal !== b.smartInfo.scoreTotal) {
+          return (a.smartInfo.scoreTotal - b.smartInfo.scoreTotal) * dir;
+        }
+        return String(a.numero).localeCompare(String(b.numero));
+      }
       if (estado.ordemCampo === 'prazo') {
         if (a.prazoInfo.valido && !b.prazoInfo.valido) return -1;
         if (!a.prazoInfo.valido && b.prazoInfo.valido) return 1;
@@ -1015,6 +1113,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
   // =========================================================================
   function atualizarControlesOrdenacao() {
     const botoes = {
+      inteligente: $('#btn-sort-inteligente'),
       prazo: $('#btn-sort-prazo'),
       topicos: $('#btn-sort-topicos'),
       numero: $('#btn-sort-numero'),
@@ -1027,6 +1126,15 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       const ativo = estado.ordemCampo === campo;
       btn.classList.toggle('active', ativo);
       btn.querySelector('.sort-arrow').innerHTML = ativo ? setaAtual : SVG.arrowNeutral;
+    });
+
+    // Atualiza etiqueta do modo híbrido (com ou sem IA) e ritmo diário
+    const usaIA = temTriagemIA();
+    $('#badge-smart-modo').textContent = usaIA ? 'IA + Prazo' : 'Prazo + Tóp.';
+    $('#label-ritmo-diario').textContent = `${estado.ritmoDiario}/d`;
+    $('#input-ritmo-diario').value = String(estado.ritmoDiario);
+    document.querySelectorAll('.ritmo-chip').forEach((c) => {
+      c.classList.toggle('ativo', Number(c.dataset.ritmo) === estado.ritmoDiario);
     });
 
     document.querySelectorAll('.prazo-pill').forEach((pill) => {
@@ -1046,6 +1154,9 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     }
 
     const legendas = {
+      inteligente: estado.ordemDirecao === 'asc'
+        ? `Fila eficiente (${estado.ritmoDiario}/dia${usaIA ? ' · c/ IA' : ''})`
+        : `Fila invertida (${estado.ritmoDiario}/dia)`,
       prazo: estado.ordemDirecao === 'asc' ? 'Prazos mais urgentes' : 'Prazos mais distantes',
       ia: estado.ordemDirecao === 'asc' ? 'IA: Mais simples primeiro' : 'IA: Mais complexos primeiro',
       topicos: estado.ordemDirecao === 'asc' ? 'Menos tópicos primeiro' : 'Mais tópicos primeiro',
@@ -1080,11 +1191,13 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     }
 
     const existeIA = temTriagemIA();
+    const modoInteligente = estado.ordemCampo === 'inteligente';
 
     ul.innerHTML = lista
       .map((proc) => {
         const ativo = proc.numero === estado.processoSelecionado;
         const vencidoClass = proc.prazoInfo.status === 'vencido' && !proc.concluido ? 'item-vencido' : '';
+        const riscoClass = proc.smartInfo.faixa === 2 && !proc.concluido ? 'item-risco' : '';
         const concluidoClass = proc.concluido ? 'item-concluido' : '';
 
         const rankHtml = proc.infoIA
@@ -1094,13 +1207,18 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         const sinalIAHtml = renderSinalIA(proc.infoIA, existeIA);
         const tipTopicos = `${proc.qtdTotal} ${proc.qtdTotal === 1 ? 'tópico recursal' : 'tópicos recursais'}`;
         const sinalTopicosHtml = `<span class="sinal-topicos" data-tip="${escapeHtml(tipTopicos)}" aria-label="${escapeHtml(tipTopicos)}">${SVG.layers}<span>${proc.qtdTotal}</span></span>`;
-        const prazoBadgeHtml = renderBadgePrazo(proc.prazoInfo, false);
 
+        const esforcoCriticoClass = proc.smartInfo.faixa === 2 && !proc.concluido ? 'esforco-critico' : '';
+        const sinalEsforcoHtml = modoInteligente
+          ? `<span class="sinal-esforco ${esforcoCriticoClass}" data-tip="${escapeHtml(proc.smartInfo.tooltip)}">${SVG.clock}<span>${escapeHtml(proc.smartInfo.diasFormatado)}</span></span>`
+          : '';
+
+        const prazoBadgeHtml = renderBadgePrazo(proc.prazoInfo, false);
         const tipCheck = proc.concluido ? 'Concluído (clique para desmarcar)' : 'Marcar processo como concluído';
 
         return `
           <li>
-            <div class="proc-item ${ativo ? 'ativo' : ''} ${vencidoClass} ${concluidoClass}" data-numero="${escapeHtml(proc.numero)}" role="option" tabindex="0" aria-selected="${ativo}">
+            <div class="proc-item ${ativo ? 'ativo' : ''} ${vencidoClass} ${riscoClass} ${concluidoClass}" data-numero="${escapeHtml(proc.numero)}" role="option" tabindex="0" aria-selected="${ativo}">
               <div class="proc-item-linha1">
                 <div class="proc-item-id">
                   <input
@@ -1112,7 +1230,13 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
                     ${proc.concluido ? 'checked' : ''}
                   />
                   ${proc.classe ? `<span class="badge-classe">${escapeHtml(proc.classe)}</span>` : ''}
-                  <span class="proc-item-num">${escapeHtml(proc.numero)}</span>
+                  <button
+                    type="button"
+                    class="proc-item-num-btn"
+                    data-copiar-num="${escapeHtml(proc.numero)}"
+                    data-tip="Clique para copiar o número"
+                    aria-label="Copiar número do processo ${escapeHtml(proc.numero)}"
+                  >${escapeHtml(proc.numero)}</button>
                 </div>
 
                 <button
@@ -1129,6 +1253,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
                   ${rankHtml}
                   ${sinalIAHtml}
                   ${sinalTopicosHtml}
+                  ${sinalEsforcoHtml}
                 </div>
                 ${prazoBadgeHtml}
               </div>
@@ -1185,6 +1310,11 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       ? `<span class="badge-concluido-detalhe">${SVG.check}<span>Concluído</span></span>`
       : '';
     const headerVencidoClass = proc.prazoInfo.status === 'vencido' && !proc.concluido ? 'header-vencido' : '';
+
+    // Faixa discreta explicando a estimativa de tempo no modo Ordem Inteligente
+    const smartStripHtml = estado.ordemCampo === 'inteligente'
+      ? `<div class="detalhe-smart-strip">${SVG.bolt}<span>Esforço estimado: <strong>${escapeHtml(proc.smartInfo.diasFormatado)}</strong> (${proc.qtdTotal} tóp. no ritmo de ${estado.ritmoDiario}/dia${proc.smartInfo.usaIA && proc.infoIA?.complexidade ? ` · peso IA ${escapeHtml(proc.infoIA.complexidade)}` : ''}) — ${escapeHtml(proc.smartInfo.motivo)}</span></div>`
+      : '';
 
     let boxIAHtml = '';
     if (proc.infoIA) {
@@ -1252,6 +1382,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
             </div>
           </div>
 
+          ${smartStripHtml}
           ${boxIAHtml}
 
           <div class="detalhe-header-bottom">
@@ -1325,21 +1456,25 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     let msgFinal = '';
 
     if (ehBackupCompleto) {
-      // Restaura Backup Geral completo (processos + Filtro IA + concluídos + ordenação)
       estado.processos = novos;
       estado.triagemIA = {
         atualizadoEm: json.triagemIA?.atualizadoEm || null,
         itens: json.triagemIA?.itens || {}
       };
       estado.concluidos = json.concluidos && typeof json.concluidos === 'object' ? { ...json.concluidos } : {};
-      if (json.preferencias?.ordemCampo && (json.preferencias.ordemCampo !== 'ia' || temTriagemIA())) {
-        estado.ordemCampo = json.preferencias.ordemCampo;
-        estado.ordemDirecao = json.preferencias.ordemDirecao || 'asc';
+      if (json.preferencias) {
+        if (['inteligente', 'prazo', 'topicos', 'numero', 'ia'].includes(json.preferencias.ordemCampo)) {
+          if (json.preferencias.ordemCampo !== 'ia' || temTriagemIA()) {
+            estado.ordemCampo = json.preferencias.ordemCampo;
+            estado.ordemDirecao = json.preferencias.ordemDirecao || 'asc';
+          }
+        }
+        const r = Number(json.preferencias.ritmoDiario);
+        if (r >= 1 && r <= 50) estado.ritmoDiario = Math.round(r);
       }
       const qtdIA = Object.keys(estado.triagemIA.itens).length;
       msgFinal = `Backup restaurado! ${novos.length} processo(s)${qtdIA ? ` · ${qtdIA} no Filtro IA` : ''}.`;
     } else if (ehExtracaoIndividual || !sincronizarFila) {
-      // Mescla sem remover processos antigos (preserva Filtro IA, concluídos e prazos anteriores)
       const mapa = new Map(mapaAntigo);
       let adicionados = 0;
       novos.forEach((p) => {
@@ -1352,10 +1487,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         ? `Processo ${novos[0]?.numero || ''} atualizado (fila e Filtro IA preservados)!`
         : `${novos.length} processo(s) mesclado(s) (${adicionados} novo(s)).`;
     } else {
-      // MODO SINCRONIZAÇÃO INTELIGENTE DA FILA (/pendencias):
-      // 1. Sai automaticamente o que não está mais no JSON novo
-      // 2. Entram os novos processos
-      // 3. Mantém intacto o Filtro IA e os Concluídos para os processos que continuam na fila
       const setNovosNumeros = new Set(novos.map((p) => p.numero));
       const setNovosCNJ = new Set(novos.map((p) => extrairNumeroCNJ(p.numero)));
 
@@ -1375,7 +1506,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         };
       });
 
-      // Preserva Filtro IA dos que permaneceram (sem sobrescrever) e limpa órfãos que saíram da fila
       const itensIAPreservados = {};
       Object.entries(estado.triagemIA.itens || {}).forEach(([chave, val]) => {
         if (setNovosNumeros.has(chave) || setNovosCNJ.has(extrairNumeroCNJ(chave))) {
@@ -1384,7 +1514,6 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       });
       estado.triagemIA.itens = itensIAPreservados;
 
-      // Preserva checkboxes "concluído" apenas dos que permaneceram na fila
       const concluidosPreservados = {};
       Object.entries(estado.concluidos || {}).forEach(([num, val]) => {
         if (val && setNovosNumeros.has(num)) {
@@ -1394,7 +1523,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       estado.concluidos = concluidosPreservados;
 
       if (estado.ordemCampo === 'ia' && !temTriagemIA()) {
-        estado.ordemCampo = 'prazo';
+        estado.ordemCampo = 'inteligente';
       }
 
       const partes = [];
@@ -1456,11 +1585,23 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       return formatarDataBR(d);
     };
 
+    // Gera 18 tópicos de exemplo para ilustrar um processo longo com prazo apertado
+    const topicosLongos = Array.from({ length: 18 }, (_, i) => ({
+      ordem: String(i + 1),
+      natureza: i === 0 ? 'Preliminar' : 'Mérito',
+      titulo: i === 0
+        ? 'NULIDADE POR CERCEAMENTO DE DEFESA'
+        : `MATÉRIA RECURSAL CONTROVERTIDA #${i + 1}`,
+      questao: `Discussão fático-probatória referente ao capítulo ${i + 1} da sentença.`,
+      alegacao: `A parte recorrente impugna a análise da prova oral e documental produzida nos autos quanto ao ponto ${i + 1}.`,
+      origem: `Recurso Ordinário · p. ${i + 2}`
+    }));
+
     estado.processos = [
       {
         numero: '0000079-55.2026.5.23.0081',
         classe: 'ROT',
-        prazo: deslocarDias(-6),
+        prazo: deslocarDias(-5),
         urlDirecionamento: '',
         topicos: [
           {
@@ -1468,83 +1609,66 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
             natureza: 'Mérito',
             titulo: 'JUSTIÇA GRATUITA. DECLARAÇÃO DE HIPOSSUFICIÊNCIA',
             questao: 'Se basta a declaração de hipossuficiência para concessão da justiça gratuita ao reclamante.',
-            alegacao: 'A reclamada impugna o deferimento da gratuidade de justiça alegando que o reclamante percebia remuneração superior a 40% do teto do RGPS.',
+            alegacao: 'A reclamada impugna o deferimento da gratuidade de justiça alegando remuneração superior a 40% do teto do RGPS.',
             origem: 'Recurso Ordinário · p. 4'
           },
           {
             ordem: '2',
             natureza: 'Mérito',
             titulo: 'HONORÁRIOS ADVOCATÍCIOS SUCUMBENCIAIS. PERCENTUAL',
-            questao: 'Se merece redução o percentual de 15% arbitrado em sentença.',
-            alegacao: 'Requer a redução dos honorários sucumbenciais para 5%, invocando a baixa complexidade da causa nos termos do art. 791-A da CLT.',
+            questao: 'Se merece redução o percentual arbitrado em sentença.',
+            alegacao: 'Requer a redução dos honorários sucumbenciais para 5% nos termos do art. 791-A da CLT.',
             origem: 'Recurso Ordinário · p. 7'
           }
         ]
       },
       {
+        numero: '0000884-11.2024.5.23.0038',
+        classe: 'ROT',
+        prazo: deslocarDias(4), // Vence em 4 dias com 18 tópicos (~2,5 a 3d) -> Sobe como Risco de Atraso!
+        urlDirecionamento: '',
+        topicos: topicosLongos
+      },
+      {
         numero: '0000356-05.2026.5.23.0006',
         classe: 'ROT',
-        prazo: deslocarDias(3),
+        prazo: deslocarDias(35), // Folgado e rápido (2 tópicos) -> Quick Win!
         urlDirecionamento: '',
         topicos: [
           {
             ordem: '1',
-            natureza: 'Preliminar',
-            titulo: 'CERCEAMENTO DE DEFESA. INDEFERIMENTO DE PROVA TESTEMUNHAL',
-            questao: 'Se o indeferimento da oitiva de testemunha acarretou nulidade processual.',
-            alegacao: 'Sustenta que a oitiva era indispensável para demonstrar a real jornada de trabalho cumprida pelo reclamante.',
-            origem: 'Recurso Ordinário · p. 2'
+            natureza: 'Mérito',
+            titulo: 'CORREÇÃO MONETÁRIA E JUROS. ADC 58 DO STF',
+            questao: 'Adequação dos critérios de atualização monetária à decisão vinculante do STF.',
+            alegacao: 'Requer aplicação estrita do IPCA-E na fase pré-judicial e taxa SELIC a partir do ajuizamento.',
+            origem: 'Recurso Ordinário · p. 3'
+          },
+          {
+            ordem: '2',
+            natureza: 'Mérito',
+            titulo: 'CONTRIBUIÇÃO PREVIDENCIÁRIA. FATO GERADOR',
+            questao: 'Definição do fato gerador para incidência de juros e multa previdenciária.',
+            alegacao: 'Sustenta a aplicação da Súmula 368 do TST quanto à prestação de serviços.',
+            origem: 'Recurso Ordinário · p. 6'
           }
         ]
       },
       {
         numero: '0001644-06.2025.5.23.0076',
         classe: 'ROT',
-        prazo: deslocarDias(45),
+        prazo: deslocarDias(32), // Folgado, porém longo (11 tópicos) -> vem depois do Quick Win
         urlDirecionamento: '',
-        topicos: [
-          {
-            ordem: '1',
-            natureza: 'Preliminar',
-            titulo: 'NÃO CONHECIMENTO DO RECURSO DA RECLAMADA POR AUSÊNCIA DE DIALETICIDADE',
-            questao: 'Se o recurso ordinário da reclamada impugna especificamente os fundamentos da sentença.',
-            alegacao: 'O reclamante sustenta que a recorrente repetiu argumentos genéricos sem atacar os fundamentos da sentença, em afronta à Súmula 422, I, do TST.',
-            origem: 'Contrarrazões · p. 3'
-          },
-          {
-            ordem: '2',
-            natureza: 'Mérito',
-            titulo: 'ADICIONAL DE INSALUBRIDADE. LAUDO PERICIAL E EPIs',
-            questao: 'Se existem diferenças de adicional de insalubridade no período controvertido.',
-            alegacao: 'A recorrente impugna a conclusão pericial alegando fornecimento regular e fiscalização de EPIs aptos a neutralizar o agente insalubre.',
-            origem: 'Recurso Ordinário · p. 2'
-          },
-          {
-            ordem: '3',
-            natureza: 'Mérito',
-            titulo: 'HORAS EXTRAS. VALIDADE DOS CARTÕES DE PONTO E PROVA ORAL',
-            questao: 'Se os registros de ponto refletem a real jornada cumprida pelo trabalhador.',
-            alegacao: 'Sustenta que os cartões contêm marcações variáveis e que o depoimento da testemunha ouvida a convite do autor apresenta contradições.',
-            origem: 'Recurso Ordinário · p. 9'
-          }
-        ]
+        topicos: topicosLongos.slice(0, 11)
       }
     ];
-    estado.triagemIA = {
-      atualizadoEm: new Date().toISOString(),
-      itens: {
-        '0000079-55.2026.5.23.0081': { ordem: 1, complexidade: 'Baixa', justificativa: 'Matérias predominantemente de direito (justiça gratuita e percentual de honorários).' },
-        '0000356-05.2026.5.23.0006': { ordem: 2, complexidade: 'Média', justificativa: 'Preliminar de cerceamento de defesa que exige verificação da ata de audiência.' },
-        '0001644-06.2025.5.23.0076': { ordem: 3, complexidade: 'Alta', justificativa: 'Combina preliminar de dialeticidade, laudo pericial de insalubridade e prova oral de jornada.' }
-      }
-    };
+    estado.triagemIA = { atualizadoEm: null, itens: {} };
     estado.concluidos = {};
     estado.atualizadoEm = new Date().toISOString();
     estado.processoSelecionado = null;
-    estado.ordemCampo = 'ia';
+    estado.ordemCampo = 'inteligente';
     estado.ordemDirecao = 'asc';
     renderizar();
-    mostrarToast('Exemplo carregado! Passe o mouse sobre as cores, ícones, checkbox e lixeira.');
+    mostrarToast('Exemplo carregado na Ordem Inteligente! Clique nos números para copiar e passe o mouse em ~2,5d.');
   }
 
   function alternarOrdenacao(campo) {
@@ -1558,6 +1682,15 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       estado.ordemCampo = campo;
       estado.ordemDirecao = 'asc';
     }
+    salvarLocal();
+    renderizar();
+  }
+
+  function atualizarRitmoDiario(novoValor) {
+    const n = Math.max(1, Math.min(50, Math.round(Number(novoValor) || 8)));
+    estado.ritmoDiario = n;
+    estado.ordemCampo = 'inteligente';
+    estado.ordemDirecao = 'asc';
     salvarLocal();
     renderizar();
   }
@@ -1598,15 +1731,40 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') fecharModais();
+      if (e.key === 'Escape') {
+        fecharModais();
+        $('#ritmo-popover').classList.add('hidden');
+        $('#btn-ritmo-diario').classList.remove('aberto');
+        $('#btn-ritmo-diario').setAttribute('aria-expanded', 'false');
+      }
     });
 
-    // Ordenação
+    // Ordenação + Popover de Ritmo Diário
+    $('#btn-sort-inteligente').addEventListener('click', () => alternarOrdenacao('inteligente'));
     $('#btn-sort-prazo').addEventListener('click', () => alternarOrdenacao('prazo'));
     $('#btn-sort-topicos').addEventListener('click', () => alternarOrdenacao('topicos'));
     $('#btn-sort-numero').addEventListener('click', () => alternarOrdenacao('numero'));
     $('#btn-sort-ia').addEventListener('click', () => alternarOrdenacao('ia'));
     $('#btn-add-ia').addEventListener('click', abrirModalAplicarIA);
+
+    $('#btn-ritmo-diario').addEventListener('click', () => {
+      const pop = $('#ritmo-popover');
+      const aberto = pop.classList.toggle('hidden') === false;
+      $('#btn-ritmo-diario').classList.toggle('aberto', aberto);
+      $('#btn-ritmo-diario').setAttribute('aria-expanded', String(aberto));
+      if (aberto) $('#input-ritmo-diario').focus();
+    });
+
+    $('#input-ritmo-diario').addEventListener('change', (e) => {
+      atualizarRitmoDiario(e.target.value);
+    });
+
+    document.querySelectorAll('.ritmo-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        atualizarRitmoDiario(chip.dataset.ritmo);
+        mostrarToast(`Ritmo ajustado para ${estado.ritmoDiario} tópicos/dia!`);
+      });
+    });
 
     // Filtro rápido de prazo
     $('#filtro-prazo-bar').addEventListener('click', (e) => {
@@ -1629,7 +1787,10 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         atualizadoEm: new Date().toISOString(),
         itens
       };
-      estado.ordemCampo = 'ia';
+      // Se já estiver na Ordem Inteligente, mantém nela (agora enriquecida com a IA!)
+      if (estado.ordemCampo !== 'inteligente') {
+        estado.ordemCampo = 'ia';
+      }
       estado.ordemDirecao = 'asc';
       salvarLocal();
       fecharModais();
@@ -1640,7 +1801,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
         (p) => Boolean(itens[p.numero] || itens[extrairNumeroCNJ(p.numero)])
       ).length;
 
-      mostrarToast(`Filtro IA aplicado! ${correspondentes} de ${totalEncontrados} processo(s) classificados.`);
+      mostrarToast(`Filtro IA aplicado! ${correspondentes} de ${totalEncontrados} proc. classificados (também integrado à Ordem Inteligente).`);
     });
 
     $('#btn-limpar-ia').addEventListener('click', () => {
@@ -1651,7 +1812,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       if (!confirm('Remover a classificação do Filtro IA salva?')) return;
       estado.triagemIA = { atualizadoEm: null, itens: {} };
       if (estado.ordemCampo === 'ia') {
-        estado.ordemCampo = 'prazo';
+        estado.ordemCampo = 'inteligente';
         estado.ordemDirecao = 'asc';
       }
       salvarLocal();
@@ -1666,7 +1827,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       renderizar();
     });
 
-    // Interações na lista lateral (Checkbox Concluído, Lixeira Excluir e Seleção)
+    // Interações na lista lateral (Checkbox, Clique no Número para Copiar, Lixeira e Seleção)
     $('#lista-lateral').addEventListener('change', (e) => {
       const check = e.target.closest('.proc-check');
       if (!check) return;
@@ -1675,6 +1836,16 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
     $('#lista-lateral').addEventListener('click', (e) => {
       if (e.target.closest('.proc-check')) return;
+
+      const btnNum = e.target.closest('.proc-item-num-btn');
+      if (btnNum) {
+        e.stopPropagation();
+        const numero = btnNum.dataset.copiarNum;
+        copiarTexto(numero, `Número ${numero} copiado!`);
+        btnNum.classList.add('copiado');
+        setTimeout(() => btnNum.classList.remove('copiado'), 900);
+        return;
+      }
 
       const btnExcluir = e.target.closest('.btn-excluir-proc');
       if (btnExcluir) {
@@ -1694,7 +1865,7 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
 
     $('#lista-lateral').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (e.target.closest('.proc-check, .btn-excluir-proc')) return;
+      if (e.target.closest('.proc-check, .btn-excluir-proc, .proc-item-num-btn')) return;
       const card = e.target.closest('.proc-item');
       if (!card) return;
       e.preventDefault();
@@ -1806,9 +1977,8 @@ Os valores permitidos para "complexidade" são exclusivamente: "Baixa", "Média"
       estado.concluidos = {};
       estado.processoSelecionado = null;
       estado.filtroPrazo = 'todos';
-      estado.ordemCampo = 'prazo';
+      estado.ordemCampo = 'inteligente';
       estado.ordemDirecao = 'asc';
-      ultimoExcluido = null;
       localStorage.removeItem(STORAGE_KEY);
       fecharModais();
       renderizar();
